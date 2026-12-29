@@ -8,7 +8,7 @@ const P = (f, c, m, r, o = {}) => ({ f, c, m, r, ...o });
 const cap = (a, b, ra, rb) => tube([[...a, ra], [...b, rb]], 1);
 
 /* 身体：瘦、驼、关节突出 */
-function anatomy({ belly = 0, gaunt = 1 } = {}) {
+function anatomy({ belly = 0, gaunt = 1, bulk = 1 } = {}) {
   const ribs = (x, y, z) => { const k = ss(.99, 1.06, y) * (1 - ss(1.36, 1.42, y)) * ss(.02, .09, abs(x)) * ss(-.02, .05, z); return -.0085 * gaunt * k * (sin((y - abs(x) * .55) * 118) * .5 + .5); };
   const torso = warp(SU(.09,
     at(ell(.155, .15, .105), [0, 1.33, -.005]), at(ell(.13, .16, .085 + belly * .07), [0, 1.13, .005 + belly * .035]), at(ell(.15, .1, .105), [0, .95, -.005]),
@@ -88,6 +88,39 @@ export const ZOMBIES = {
       P(U(weed([[.17, 1.49, -.05], [.12, 1.5, .07], [.03, 1.36, .135], [-.06, 1.22, .135], [-.12, 1.02, .12], [-.13, .86, .13]]), weed([[.05, 1.76, .0], [.1, 1.7, .05], [.11, 1.58, .06], [.13, 1.44, .09], [.13, 1.3, .11]], .016), weed([[-.2, 1.49, .02], [-.26, 1.38, .06], [-.27, 1.22, .05], [-.3, 1.1, .06]], .016)), (x, y, z) => mc(rgb(0x3f5a22), rgb(0x16220e), fbm(x * 40, y * 20, z * 40) * 1.4), 0, .22, { h: .0078, t: 550 })];
   },
 };
+Object.assign(ZOMBIES, {
+  // 胖丧尸：泡胀的厨子，肚皮裂口发绿光，倒下会炸
+  z3() {
+    const pal = [rgb(0x93a06a), rgb(0x5c6a3e), rgb(0x74523e), rgb(0x3a1a10)], A = anatomy({ gaunt: 0, belly: 1.2 }), H = head({ jaw: .045, tilt: .08 });
+    const fat = SU(.09, A.torso, at(ell(.27, .27, .25), [0, 1.1, .06]), at(ell(.23, .17, .17), [0, 1.36, .0]), pair(at(ell(.13, .13, .13), [.13, .93, -.01]))), arms = grow(A.arm, .022), legs = grow(A.leg, .03), sores = [[.1, 1.12, .27, .05], [-.11, 1.22, .24, .042], [.02, .98, .28, .045], [-.17, 1.02, .19, .035], [.19, 1.27, .13, .03]];
+    const apron = isect((x, y, z) => abs(fat(x, y, z) - .012) - .009, at(box(.19, .17, .3, .02), [0, .93, .3]), .01);
+    return [...headParts(H, 0xb4ff5a, pal), P(SU(.05, A.neck, fat, arms, A.hand, at(ell(.1, .06, .09), [0, 1.52, .02])), (x, y, z) => { let k = 0; for (const s of sores) k = max(k, 1.5 - hypot(x - s[0], y - s[1], z - s[2]) / (s[3] * 1.3)); return mc(skin(pal)(x, y, z), rgb(0x6a2a18), k); }, 0, .34, { h: .0125, t: 2400 }),
+      P(U(...sores.map(s => at(sphere(s[3] * .8), [s[0], s[1], s[2] - .005]))), () => rgb(0x9cff3c), 0, .2, { h: .009, t: 380, e: .5 }), P(apron, cloth(0x9a9484, 0x5a5444, 0x4a2a1c, [[[0, 1, .28], .16]]), 0, .8, { h: .011, t: 700 }),
+      P(below(above(warp(grow(SU(.05, legs, at(ell(.2, .12, .16), [0, .93, 0])), .014), folds(.007)), rag(.2, .05)), () => .98), cloth(0x3c4248, 0x1c1f22, 0x3a3424), 0, .85, { h: .0125, t: 1100 }), P(SU(.02, A.foot, below(legs, () => .34)), skin(pal, 0), 0, .5, { h: .011, t: 700 })];
+  },
+  // 船长：首领。三角帽、长外套、触须胡子、藤壶
+  z4() {
+    const pal = [rgb(0x7f9a92), rgb(0x46605c), rgb(0x54405a), rgb(0x2c1010)], A = anatomy({ gaunt: .3, belly: .5 }), H = head({ jaw: .02, tilt: 0 });
+    const big = SU(.09, A.torso, at(ell(.21, .13, .14), [0, 1.4, -.01])), arms = grow(A.arm, .022), coat0 = SU(.06, grow(big, .024), grow(arms, .022), (x, y, z) => { const r = .19 + (1.05 - y) * .28; return max(hypot(x, z * 1.2) - r, y - 1.1, .42 - y) * .8; });
+    const coat = cut(holes(above((x, y, z) => max(warp(coat0, folds(.01, .7))(x, y, z), (abs(x) - .55) * .8, -nk(x, y, z)), rag(.5, .08, 12)), 5, .75, 6), at(box(.05, .6, .22, .02), [0, .9, .22]), .03);
+    const epa = pair(SU(.02, at(ell(.085, .03, .08), [.215, 1.495, -.005]), ...Array.from({ length: 9 }, (_, i) => { const a = -1.5 + i * .375 + .4; return tube([[.215 + cos(a) * .075, 1.49, sin(a) * .07, .011], [.215 + cos(a) * .1, 1.44, sin(a) * .09, .009]], 3); })));
+    const tent = U(...[-3, -2, -1, 0, 1, 2, 3].map(i => tube([[i * .017, 1.585, .13 - abs(i) * .012, .02], [i * .03, 1.5, .165 - abs(i) * .008, .019], [i * .036 + .012 * sin(i * 3), 1.4, .165, .014], [i * .045 + .03 * sin(i * 5 + 1), 1.3 + .03 * sin(i * 2), .185 + .02 * sin(i), .005]], 12)));
+    const hat = H.O((x, y, z) => { const a = Math.atan2(x, z), r = hypot(x, z + .02), brim = .165 + .022 * cos(a * 3), up = .075 * (.5 - .5 * cos(a * 3)) + .02; return SU(.012, (x, y, z) => max(ell(.096, .1, .11)(x, y - .07, z + .02), .07 - y), () => max(abs(y - .078 - up * ss(.09, .165, r)) - .011, r - brim) * .75)(x, y, z); });
+    const trim = H.O((x, y, z) => { const a = Math.atan2(x, z), r = hypot(x, z + .02), b = .165 + .022 * cos(a * 3), up = .075 * (.5 - .5 * cos(a * 3)) + .02; return hypot(r - b, y - .078 - up) * .8 - .011; });
+    return [...headParts(H, 0x7affd8, pal, .5), P(SU(.03, A.neck, big, arms, A.hand), skin(pal), 0, .36, { h: .012, t: 1300 }), P(coat, cloth(0x26334a, 0x10161f, 0x33402e, [[[.05, 1.2, .16], .15]]), 0, .6, { h: .0115, t: 3000 }), P(epa, () => rgb(0xb88a34), 1, .35, { h: .0085, t: 700 }), P(tent, (x, y, z) => mc(rgb(0x5c8478), rgb(0x2a3a40), fbm(x * 30, y * 30, z * 30) * 1.3), 0, .25, { h: .0082, t: 1100 }), P(hat, cloth(0x1c222c, 0x0c0e12, 0x2a3324), 0, .7, { h: .0085, t: 900 }), P(trim, () => rgb(0xb88a34), 1, .35, { h: .0075, t: 700 }),
+      P(warp(grow(A.leg, .024), folds(.007)), cloth(0x6a624c, 0x34302a, 0x3a3426), 0, .85, { h: .0125, t: 700 }), P(pair(at(SU(.035, at(cyl(.074, .2, .02), [0, .23, -.02]), at(ell(.058, .05, .07), [0, .05, -.025]), at(ell(.058, .044, .084), [.016, .042, .095])), [.13, 0, 0])), cloth(0x241812, 0x0e0a08, 0x3b3626), 0, .35, { h: .0105, t: 800 }), P(at(torus(.21, .02), [0, 1.0, .02]), () => rgb(0x3a2415), 0, .5, { h: .01, t: 260 })];
+  },
+  // 守卫：活人。橙色救生衣、深蓝工装、防水帽
+  g0() {
+    const pal = [rgb(0xc99a78), rgb(0xa8745a), rgb(0xb0705c), rgb(0xa8745a)], A = anatomy({ gaunt: 0, belly: .3 }), H = head({ jaw: -.018 }), cl = (c, d) => cloth(c, d, d);
+    const suit = (x, y, z) => max(warp(SU(.05, grow(A.torso, .02), grow(A.arm, .022), grow(A.leg, .024)), folds(.007))(x, y, z), (abs(x) - .56) * .8, -nk(x, y, z), .16 - y);
+    const vest = cut(isect(grow(A.torso, .052), at(box(.2, .21, .3, .04), [0, 1.27, 0]), .02), at(box(.012, .3, .1, .004), [0, 1.27, .17]), .01), strap = isect(grow(A.torso, .062), U(at(box(.3, .018, .3, .004), [0, 1.2, 0]), at(box(.3, .018, .3, .004), [0, 1.33, 0])), .004);
+    const hat = H.O((x, y, z) => { const a = Math.atan2(x, z), r = hypot(x, z * .92 + .02); return SU(.015, (x, y, z) => max(ell(.094, .1, .112)(x, y - .05, z + .02), .05 - y), () => max(abs(y - .055 + (r - .09) * (.35 + .35 * (cos(a) < 0 ? -cos(a) : 0))) - .008, r - .15 - .025 * max(0, -cos(a))) * .75)(x, y, z); });
+    return [P(H.face, (x, y, z) => skin(pal, 0)(x, y, z).map(v => min(1, v * 1.05)), 0, .5, { h: .0072, t: 700 }), P(H.cav, () => rgb(0x3a1410), 0, .7, { h: .011, t: 60 }), P(H.eye, () => rgb(0xf0ece0), 0, .2, { h: .006, t: 80 }), P(H.pupil, () => rgb(0x1c1410), 0, .2, { h: .004, t: 40 }), P(H.O((x, y, z) => max(ell(.066, .05, .06)(x, y + .08, z - .03) - .01 * noise(x * 70, y * 14, z * 70), (y + .03 - abs(x) * .75) * .7, -(ell(.02, .009, .06)(x, y + .066, z - .09)))), () => rgb(0x4a3426), 0, .8, { h: .008, t: 300 }),
+      P(SU(.02, A.neck, A.hand), skin(pal, 0), 0, .5, { h: .0105, t: 600 }), P(suit, cl(0x2c4058, 0x182434), 0, .75, { h: .0115, t: 2200 }), P(vest, cl(0xffffff, 0xb0b0b0), 0, .6, { h: .011, t: 900, s: 1 }), P(strap, () => rgb(0xe8e4d0), 0, .4, { h: .009, t: 320 }), P(hat, cl(0xffffff, 0xa8a8a8), 0, .35, { h: .009, t: 700, s: .5 }),
+      P(pair(at(SU(.035, at(cyl(.066, .15, .02), [0, .17, -.02]), at(ell(.056, .05, .07), [0, .05, -.025]), at(ell(.056, .042, .08), [.016, .04, .095])), [.13, 0, 0])), cl(0x20241f, 0x0c0f0d), 0, .3, { h: .0115, t: 600 })];
+  },
+});
 /* 蒙皮：最近的骨头加一根相邻的 */
 const segD = (p, a, b) => { const d = b.map((v, i) => v - a[i]), h = clamp(d.reduce((s, v, i) => s + v * (p[i] - a[i]), 0) / d.reduce((s, v) => s + v * v, 0)); return hypot(...p.map((v, i) => v - a[i] - d[i] * h)); };
 const RAD = [.13, .15, .09, .06, .06, .045, .045, .08, .08, .05, .05, .045, .045];
