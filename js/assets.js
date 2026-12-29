@@ -22,7 +22,7 @@ export function detailTexture(S = 512) {
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const h = (a, b) => H[((y + b + S) % S) * S + (x + a + S) % S], i = (y * S + x) * 4, c = v => Math.min(255, Math.max(0, 128 + v * 900)); d[i] = c(h(1, 0) - h(-1, 0)); d[i + 1] = c(h(0, 1) - h(0, -1)); d[i + 2] = h(0, 0) * 255; }
   const t = new THREE.DataTexture(d, S, S); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = LITE ? 2 : 4; t.needsUpdate = true; return t;
 }
-export const U = { tDet: { value: null }, tBone: { value: null }, uT: { value: 0 }, lampK: { value: 1 }, floodR: { value: 7 }, xD: { value: [0, 1, 2].map(() => new THREE.Vector4(0, 0, 1, 0)) }, tLM: { value: null }, amb: { value: .3 }, xC: { value: .98 }, dawn: { value: 0 }, fogC: { value: new THREE.Color(.03, .05, .08) }, tMoon: { value: null }, tSpot: { value: null }, mMoon: { value: null }, mSpot: { value: null }, bD: { value: new THREE.Vector3(0, 0, 1) }, bC: { value: new THREE.Vector2(.96, .98) }, bK: { value: 1 }, lite: { value: 0 }, bCol: { value: new THREE.Color(1, .82, .55) }, aT: { value: new THREE.Vector3(1, 1, 1) }, gT: { value: new THREE.Color(1, 1, 1) }, swR: { value: 99 }, red: { value: 0 } };
+export const U = { stu: { value: new THREE.Vector4(0, 0, 0, 0) }, tDet: { value: null }, tBone: { value: null }, uT: { value: 0 }, lampK: { value: 1 }, floodR: { value: 7 }, xD: { value: [0, 1, 2].map(() => new THREE.Vector4(0, 0, 1, 0)) }, tLM: { value: null }, amb: { value: .3 }, xC: { value: .98 }, dawn: { value: 0 }, fogC: { value: new THREE.Color(.03, .05, .08) }, tMoon: { value: null }, tSpot: { value: null }, mMoon: { value: null }, mSpot: { value: null }, bD: { value: new THREE.Vector3(0, 0, 1) }, bC: { value: new THREE.Vector2(.96, .98) }, bK: { value: 1 }, lite: { value: 0 }, bCol: { value: new THREE.Color(1, .82, .55) }, aT: { value: new THREE.Vector3(1, 1, 1) }, gT: { value: new THREE.Color(1, 1, 1) }, swR: { value: 99 }, red: { value: 0 } };
 export const BONE = `attribute vec3 aSkin;attribute vec4 aInst;uniform highp sampler2D tBone;
 mat4 bone(float b){int r=int(aInst.x),c=int(b)*3;vec4 x=texelFetch(tBone,ivec2(c,r),0),y=texelFetch(tBone,ivec2(c+1,r),0),z=texelFetch(tBone,ivec2(c+2,r),0);return transpose(mat4(x,y,z,vec4(0.,0.,0.,1.)));}
 mat4 skinM(){float w=aSkin.z/255.;return bone(aSkin.x)*w+bone(aSkin.y)*(1.-w);}`;
@@ -61,7 +61,7 @@ export function material({ skin = false, scale = 1, det = 1, freq = 1.6, sway = 
     #endif
       vR=rot;vN=rot*normal;vW=wp;
       gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`, fragmentShader: `
-    varying vec4 vC,vM;varying vec3 vO,vOn,vW,vN;varying mat3 vR;uniform sampler2D tDet;uniform highp sampler2DShadow tMoon,tSpot;uniform mat4 mMoon,mSpot;uniform vec3 bCol,gT;uniform float lampK,xC,bK,lite,heat;uniform vec4 xD[3];uniform vec3 bD;uniform vec2 bC;
+    varying vec4 vC,vM;varying vec3 vO,vOn,vW,vN;varying mat3 vR;uniform sampler2D tDet;uniform highp sampler2DShadow tMoon,tSpot;uniform mat4 mMoon,mSpot;uniform vec3 bCol,gT;uniform float lampK,xC,bK,lite,heat;uniform vec4 xD[3],stu;uniform vec3 bD;uniform vec2 bC;
     #ifdef SKIN
     varying vec3 vI;
     #endif
@@ -104,6 +104,8 @@ export function material({ skin = false, scale = 1, det = 1, freq = 1.6, sway = 
       if(gr>4.84){if(c>bC.x&&bK>.01){vec4 s=mSpot*vec4(vW+N*.05,1.);s.xyz/=s.w;float t=.0009;cn=(texture(tSpot,vec3(s.xy+vec2(-t,-t*.4),s.z-.0012))+texture(tSpot,vec3(s.xy+vec2(t*.4,-t),s.z-.0012))+texture(tSpot,vec3(s.xy+vec2(t,t*.4),s.z-.0012))+texture(tSpot,vec3(s.xy+vec2(-t*.4,t),s.z-.0012)))*.25*smoothstep(bC.x,bC.y,c)*bK;}
         for(int i=0;i<3;i++)if(xD[i].w>.01)cn+=smoothstep(xC,mix(xC,1.,.45),dot(-F,xD[i].xyz))*xD[i].w*.85;cn=min(cn,1.5);
         if(cn>.003){float fl=max(0.,dot(N,F));vec3 h=normalize(V+F);float q=max(0.,dot(N,h)),dq=q*q*(a2-1.)+1.;col+=bCol*cn*min(4.6,58./fd)*(dif*(.16+.84*fl)*mix(1.,ao,.6)+f0*min(3.,a2/(dq*dq))*.2*fl);}}
+      // 拍头像时才开的摄影棚灯：左前上方主光，右后方一道人物颜色的轮廓光
+      if(stu.w>0.){vec3 K=vec3(-.545,.52,.657),h=normalize(V+K);float kd=max(0.,dot(N,K)*.86+.14),q=max(0.,dot(N,h)),dq=q*q*(a2-1.)+1.;col+=vec3(3.5,3.05,2.55)*stu.w*(dif*kd*mix(1.,ao,.75)+f0*min(3.,a2/(dq*dq))*.22*kd);float e=1.-nv;col+=stu.rgb*stu.w*e*e*3.2*max(0.,dot(N,vec3(.86,.25,-.1))+.12)*(.35+base);}
       // 发光与轮廓
     #ifdef SKIN
       col+=base*vM.b*mix(9.,2.6,satu(base))*vI.z+(vI.y<0.?vec3(.05,.42,.9)*-vI.y*.34:vec3(1.,.4,.18)*vI.y*.1);float rm=1.-nv;rm*=rm*rm;
