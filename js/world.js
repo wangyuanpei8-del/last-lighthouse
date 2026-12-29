@@ -20,7 +20,8 @@ export function buildWorld(scene) {
   for (let j = 0; j < NR; j++) for (let i = 0; i < NA; i++) { const a = j * NA + i, b = j * NA + (i + 1) % NA, c = a + NA, d = b + NA; j % 2 ? I.push(a, c, d, a, d, b) : I.push(a, c, b, b, c, d); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); out.cols = cols.map(c => new THREE.BufferAttribute(Uint8Array.from(c, v => Math.round(Math.min(1, Math.max(0, v)) * 255)), 4, true)); g.setAttribute('aCol', out.cols[0]); g.setAttribute('aCol2', out.cols[0]); g.setAttribute('aMat', new THREE.Float32BufferAttribute(M, 4)); g.setIndex(I); g.computeVertexNormals();
   const ground = out.ground = new THREE.Mesh(g, material({ det: 1.5, freq: .5, flat: true, age: true })); ground.renderOrder = 3; scene.add(ground);
-  const O = new THREE.Object3D(), inst = (k, list, o = {}) => { const m = new THREE.InstancedMesh(k.isBufferGeometry ? k : geos[k], material({ scale: k.isBufferGeometry ? 1 : scaleOf[k], ...o.mat }), list.length); list.forEach(([x, y, z, rx, ry, rz, s], i) => { O.position.set(x, y, z); O.rotation.set(rx, ry, rz, 'YXZ'); O.scale.setScalar(s); O.updateMatrix(); m.setMatrixAt(i, O.matrix); }); m.receiveShadow = true; m.castShadow = o.cast !== false; m.userData.st = m.castShadow; m.frustumCulled = false; (o.to || scene).add(m); return m; };
+  out.scenery=[];
+  const O = new THREE.Object3D(), inst = (k, list, o = {}) => { const m = new THREE.InstancedMesh(k.isBufferGeometry ? k : geos[k], material({ scale: k.isBufferGeometry ? 1 : scaleOf[k], ...o.mat }), list.length); list.forEach(([x, y, z, rx, ry, rz, s], i) => { O.position.set(x, y, z); O.rotation.set(rx, ry, rz, 'YXZ'); O.scale.setScalar(s); O.updateMatrix(); m.setMatrixAt(i, O.matrix); }); out.scenery.push(m);m.receiveShadow = true; m.castShadow = o.cast !== false; m.userData.st = m.castShadow; m.frustumCulled = false; (o.to || scene).add(m); return m; };
   const on = (a, r, dy = 0) => [sin(a) * r, H(sin(a) * r, cos(a) * r) + dy, cos(a) * r], clear = (x, z, r) => props.every(([a, b, c]) => hypot(a - x, b - z) > r + c);
   /* 每个时代一套东西，位置相同、样子不同；只有当前时代的会画 */
   const S = {}, add = (k, x, z, ry, s = 1, dy = 0, rx = 0, rz = 0) => (S[k] ??= []).push([x, H(x, z) + dy, z, rx, ry, rz, s]);
@@ -52,7 +53,7 @@ export function buildWorld(scene) {
 
   out.big = AGES.flatMap(a => ['big', 'house', 'tree', 'bar', 'stone'].map(k => geos[a.set[k]])); // 主灯的影子只算这些大件和丧尸
   /* 海 */
-  const ht = new THREE.DataTexture(Uint16Array.from(HT, THREE.DataUtils.toHalfFloat), HN, HN, THREE.RedFormat, THREE.HalfFloatType); ht.magFilter = ht.minFilter = THREE.LinearFilter; ht.needsUpdate = true; const sg = new THREE.RingGeometry(18, 220, 90, 34); { const p = sg.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), r = hypot(x, y), q = 18 + max(0, (r - 18) / 202) ** 2.2 * 202; p.setXY(i, x / r * q, y / r * q); } } sg.rotateX(-PI / 2);
+  const ht = new THREE.DataTexture(Uint16Array.from(HT, THREE.DataUtils.toHalfFloat), HN, HN, THREE.RedFormat, THREE.HalfFloatType); ht.magFilter = ht.minFilter = THREE.LinearFilter; ht.needsUpdate = true; const sg = new THREE.RingGeometry(9, 220, 90, 34); { const p = sg.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), r = hypot(x, y), q = 9 + max(0, (r - 9) / 211) ** 2.2 * 211; p.setXY(i, x / r * q, y / r * q); } } sg.rotateX(-PI / 2);
   const sea = out.sea = new THREE.Mesh(sg, new THREE.ShaderMaterial({ transparent: true, uniforms: { ...U, tH: { value: ht }, bP: { value: new THREE.Vector3(0, 7.3, 0) } },
     vertexShader: `uniform float uT;varying vec3 vW;void main(){vec3 p=position;p.y=${SEA}+.055*sin(p.x*.9+uT*1.1)+.05*sin(p.z*1.15-uT*.9+p.x*.4)+.04*sin((p.x+p.z)*2.+uT*1.7);vW=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
     fragmentShader: `${LIGHT}uniform float uT,bK;uniform vec4 xD[3];uniform vec3 bCol;uniform float xC;uniform sampler2D tDet;uniform highp sampler2D tH;uniform vec3 bP,bD;uniform vec2 bC;varying vec3 vW;
@@ -74,4 +75,44 @@ export function buildWorld(scene) {
 export function beamMesh(half, len = 46, both = true) {
   const g = new THREE.CylinderGeometry(.34, .34 + Math.tan(half) * len, len, 56, 24, true).translate(0, -len / 2, 0).rotateX(-PI / 2), m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: both ? THREE.DoubleSide : THREE.FrontSide, blending: THREE.AdditiveBlending, uniforms: { ...U, k: { value: 1 } }, vertexShader: 'varying vec3 vN,vV,vW;varying float vL;varying vec2 vA;void main(){vA=normalize(position.xy);vec4 p=modelViewMatrix*vec4(position,1.);vN=normalMatrix*normal;vV=-p.xyz;vW=(modelMatrix*vec4(position,1.)).xyz;vL=position.z/' + len.toFixed(1) + ';gl_Position=projectionMatrix*p;}',
     fragmentShader: `varying vec3 vN,vV,vW;varying float vL;varying vec2 vA;uniform float uT,k;uniform vec3 bCol;uniform sampler2D tDet;void main(){float f=abs(dot(normalize(vN),normalize(vV))),e=pow(f,1.6)*(exp(-vL*6.)*.5+.13*(1.-vL))*smoothstep(-.2,2.2,vW.y)*smoothstep(1.,.5,vL)*k;if(e<.005)discard;float d=texture2D(tDet,vW.xz*.05+vec2(uT*.012,vW.y*.09)).a*.6+texture2D(tDet,vW.xy*.12-vec2(uT*.02,0.)).a*.4;float ray=.72+.56*texture2D(tDet,vA*.11+vec2(uT*.01,.3)).a;float mote=smoothstep(.8,.95,texture2D(tDet,vW.xz*.55+vec2(uT*.03,vW.y*.6)).b)*(1.-vL);float a=e*ray*(.4+d);gl_FragColor=vec4(bCol*(a+a*mote*1.6),1.);}` })); m.frustumCulled = false; m.renderOrder = 5; return m;
+}
+
+// 改变网格和寻路共用的高度场。始终从初始高度重算，切图不会叠加变形。
+const originalHeight = HT.slice();
+export function reshape(world, map) {
+  const tile = world.ground.geometry, p = tile.attributes.position;
+  const orig = tile.userData.high ??= Array.from({length:p.count},(_,i)=>p.getY(i));
+  const height = (x,z,h) => {
+    const d = hypot(x,z);
+    if (map===1 && x>11) {
+      const isle=hypot(x-21,z);
+      return Math.max(-2,Math.min(h, 11-x),Math.min(.3,8-isle), Math.abs(z)<1.6 && x<18?.3:-2);
+    }
+    if (map===7) return Math.min(.32,14-Math.abs(x),26-Math.abs(z));
+    if (map===8) return Math.min(h,22-d);
+    if (map===3) return Math.min(h,.32-.065*Math.max(0,d-13));
+    if (map===2 && Math.abs(z)<4 && Math.abs(x)<29) return Math.max(h,.15);
+    return h;
+  };
+  for(let i=0;i<HT.length;i++) HT[i]=height((i%HN/(HN-1)*2-1)*HS,(Math.floor(i/HN)/(HN-1)*2-1)*HS,originalHeight[i]);
+  for(let i=0;i<p.count;i++) p.setY(i,height(p.getX(i),p.getZ(i),orig[i]));
+  p.needsUpdate=true;
+  tile.computeVertexNormals();
+  // 原岛装饰跟随地形。把没入水下的障碍同时从碰撞表中移除。
+  const original=world.propList??=props.slice();
+  const coast=(x,z)=>map===7 && Math.abs(x)>12 || map===1&&x>11 || H(x,z)<-.62;
+  props.splice(0,props.length,...original.filter(([x,z])=>!coast(x,z)));
+  for(const mesh of world.scenery){
+    const buf=mesh.instanceMatrix;
+    const a=mesh.userData.original??=buf.array.slice();
+    buf.array.set(a);
+    for(let j=0;j<buf.count;j++){
+      const i=j*16,x=a[i+12],z=a[i+14];
+      if(coast(x,z))buf.array[i+13]=-100;
+      else if(map)buf.array[i+13]+=H(x,z)-rawH(x,z);
+    }
+    buf.needsUpdate=true;
+  }
+  const tex=world.sea.material.uniforms.tH.value;
+  tex.image.data.set(Uint16Array.from(HT, THREE.DataUtils.toHalfFloat)); tex.needsUpdate=true;
 }
