@@ -63,8 +63,9 @@ export class Horde {
   aimPose(z) {
     const p = z.P, s = z.size, ch = cos(z.h), sh = sin(z.h), gy = H(z.x, z.z), mv = z.mv || 0, sn = sin(z.ph), cs = cos(z.ph), br = .008 * sin(z.t * 2 + z.tint) + mv * abs(cs) * .022 - z.kick * .006, put = (j, x, y, w) => { p[j * 3] = z.x + (x * ch + w * sh) * s; p[j * 3 + 1] = gy + y * s; p[j * 3 + 2] = z.z + (-x * sh + w * ch) * s; }, kb = -z.kick * .045, sp = sin(z.pit), cp = cos(z.pit), v = hypot(z.wx || 0, z.wz || 0) || 1, lx = ((z.wx || 0) * ch - (z.wz || 0) * sh) / v * mv, lz = ((z.wx || 0) * sh + (z.wz || 0) * ch) / v * mv, ln = lz * .06, sw = sn * mv * .025, hy = .9 + br * .6 - (1 - mv) * .015, pray = z.pray > 0 ? 1 : 0;
     // 侧身端枪：枪托抵在右肩窝前面，左肩朝前，头往枪上靠；两只手按武器上真实的握点去够
-    const W = z.arm, st = z.hold === 1 ? .12 : W ? W.yaw : .6, cs_ = cos(st), sn_ = sin(st), k0 = -z.kick, look = z.hold === 1 ? sin(z.t * .7 + 1) * .035 * (1 - mv) : 0, nx0 = z.hold === 1 ? 0 : -.015;
-    put(0, sw, hy, -.02); put(1, sw * .6, 1.1 + br, ln * .4 + kb * .3); put(2, nx0, 1.445 + br, .03 + ln + kb); put(3, nx0 + (W ? -W.lean : 0) + look, 1.445 + br + LH * (W ? .955 : .97), (W ? .13 : .085) + ln + kb * .5);
+    const W = z.arm, st = z.hold === 1 ? .12 : W ? W.yaw : .6, cs_ = cos(st), sn_ = sin(st), look = z.hold === 1 ? sin(z.t * .7 + 1) * .035 * (1 - mv) : 0, nx0 = z.hold === 1 ? 0 : -.015;
+    put(0, sw, hy, -.02); put(1, sw * .6, 1.1 + br, ln * .4 + kb * .3); put(2, nx0, 1.445 + br, .03 + ln + kb); put(3, nx0 + (W ? -W.lean : 0) + look, 1.445 + br + LH * (W ? .955 : .97), (W ? W.fwd || .13 : .085) + ln + kb * .5);
+    z.nod = (z.turn ?? st * .22) - z.h; // 身子侧着，脸朝目标；拍头像时 turn 让脸朝镜头
     const wide = z.hold === 1 ? .17 : .165, S = [[wide * cs_, 1.375 + br, wide * sn_ + kb + ln], [-wide * cs_, 1.37 + br - (W ? 0 : 0), -wide * sn_ + kb * 1.4 + ln]]; let G;
     if (W) { const rc = z.kick, ox = W.o[0], oy = W.o[1] + br + rc * .012, oz = W.o[2] + ln - rc * .05, q = p2 => [ox + p2[0] - W.b[0], oy + (p2[1] - W.b[1]) * cp - (p2[2] - W.b[2]) * sp, oz + (p2[2] - W.b[2]) * cp + (p2[1] - W.b[1]) * sp], o = q([0, 0, 0]); z.gx = o[0]; z.gy = o[1]; z.gz = o[2]; G = [q(W.l), q(W.r)]; z.mz = q(W.m); }
     else { const c = z.castT > 0 ? sin(min(1, z.castT * 1.6) * PI) : 0, sy = pray * .2 + c * .16; G = [pray ? [.2, 1.66, .3] : [.3 - c * .06, 1.13 + br + .012 * sin(z.t * 1.6) + c * .3, .3 + c * .12], [-.3, 1.16 + sy + br, .33 + ln + c * .06]]; z.gx = -.3; z.gy = G[1][1]; z.gz = G[1][2]; z.px = G[0]; }
@@ -87,7 +88,7 @@ export class Horde {
     const d = this.tex.image.data, p = z.P, base = z.row * NB * 12, s = z.size;
     for (let b = 0; b < NB; b++) { const [a, e, r0, r1] = BONES[b], i = a * 3, k = e * 3, o = base + b * 12;
       if (z.mask >> b & 1) { let c = b; if (z.gib) { c = z.root ?? 0; } else while (BONES[c][4] >= 0 && z.mask >> BONES[c][4] & 1) c = BONES[c][4]; const q = BONES[c][0] * 3; for (let n = 0; n < 3; n++) { d[o + n * 4] = d[o + n * 4 + 1] = d[o + n * 4 + 2] = 0; d[o + n * 4 + 3] = p[q + n]; } continue; }
-      const u = r0 * 3, v = r1 * 3; basis(Q, p[i], p[i + 1], p[i + 2], p[k], p[k + 1], p[k + 2], p[v] - p[u], p[v + 1] - p[u + 1], p[v + 2] - p[u + 2]); const B = RB[b], c = REST[a];
+      const u = r0 * 3, v = r1 * 3, hd = b === 2 && z.state === 'guard'; basis(Q, p[i], p[i + 1], p[i + 2], p[k], p[k + 1], p[k + 2], hd ? cos(z.nod) : p[v] - p[u], hd ? 0 : p[v + 1] - p[u + 1], hd ? sin(z.nod) : p[v + 2] - p[u + 2]); const B = RB[b], c = REST[a];
       for (let n = 0; n < 3; n++) { const X = (Q[n] * B[0] + Q[3 + n] * B[3] + Q[6 + n] * B[6]) * s, Y = (Q[n] * B[1] + Q[3 + n] * B[4] + Q[6 + n] * B[7]) * s, Z = (Q[n] * B[2] + Q[3 + n] * B[5] + Q[6 + n] * B[8]) * s, w = o + n * 4; d[w] = X; d[w + 1] = Y; d[w + 2] = Z; d[w + 3] = p[i + n] - X * c[0] - Y * c[1] - Z * c[2]; } }
   }
   // 把一截肢体单独变成一个小布娃娃

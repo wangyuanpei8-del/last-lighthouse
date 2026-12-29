@@ -151,4 +151,10 @@ export function skinOf(p) {
   let a = 0; d.forEach((v, i) => { if (v < d[a]) a = i; }); let b = -1; BONES.forEach((B, i) => { if (i !== a && (B[4] === a || BONES[a][4] === i) && (b < 0 || d[i] < d[b])) b = i; });
   const wa = d[a] ** -5, wb = d[b] ** -5; return [a, b, wa / (wa + wb)];
 }
+// 伙伴的头是硬的：脖子以上整块跟着头骨，不和上身混，侧身转头时面具才不会被拧歪
+export function crewSkin(p) {
+  const r = hypot(p[0], p[2]), y0 = 1.505 + .4 * max(0, r - .11);
+  if (p[1] > y0 && (r < .27 || p[1] > 1.88)) { const k = min(1, (p[1] - y0) / .05); return [2, 1, k * k * (3 - 2 * k)]; }
+  return skinOf(p);
+}
 export { P, cap, anatomy, head, headParts, HC, SK, skin, cloth, folds, rag, above, below, holes, nk, hair, human, boots, rgb, mc, fbm, fist, cradle, side };
