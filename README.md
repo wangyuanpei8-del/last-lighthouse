@@ -28,5 +28,5 @@ Three.js 0.180，自带在 vendor/，无需构建，任意静态服务器打开 
 - js/allies.js：四个伙伴的价格、本事、走位和动作。
 - js/light.js：俯视光照图。路灯、火、爆炸、枪口的光都画进这张小图，各处材质读一次就行，灯再多也不变慢。
 - js/horde.js：丧尸的种类、动作、布娃娃。js/world.js：小岛。js/fx.js：特效。js/main.js：流程、界面、画质。js/assets.js：模型读取和自写的光照（直接画到屏幕，不经过后期合成）。
-- 模型：tools/ 里 `npm install` 后 `node build.mjs [名字前缀]`，输出 assets/models.json。丧尸在 zombies.mjs 和 foes.mjs，伙伴在 allies.mjs，各时代的塔、武器、改造件和物件在 ages.mjs 和 solids.mjs。
+- 模型：tools/ 里 `npm install` 后 `node build.mjs [名字前缀]`，输出 assets/models.json。丧尸在 zombies.mjs 和 foes.mjs，伙伴在 allies.mjs，猎人和女巫的面具在 masks.mjs，各时代的塔、武器、改造件和物件在 ages.mjs 和 solids.mjs。
 - 测试：`index.html?bot&q=1` 不自动跑帧，用 window.__g.step(1/60) 推进；再加 `&sim` 跳过头像和预热，适合让机器人连打整局。
