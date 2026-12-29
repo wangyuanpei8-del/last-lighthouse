@@ -10,7 +10,7 @@ export async function loadAssets(on = () => {}) {
   for (const k in head) {
     const { s, n, i, w, o, l } = head[k], v = new Uint8Array(n * 24), ix = new Uint8Array(i * w); MeshoptDecoder.decodeVertexBuffer(v, n, 24, new Uint8Array(bin, o, l[0])); MeshoptDecoder.decodeIndexBuffer(ix, i, w, new Uint8Array(bin, o + l[0] + (4 - l[0] % 4) % 4, l[1]));
     const g = new THREE.BufferGeometry(), at = (q, sz, off, norm = true) => new THREE.InterleavedBufferAttribute(q, sz, off, norm), a = new THREE.InterleavedBuffer(new Int16Array(v.buffer), 12), b = new THREE.InterleavedBuffer(new Int8Array(v.buffer), 24), c = new THREE.InterleavedBuffer(v, 24);
-    g.setAttribute('position', at(a, 3, 0)); g.setAttribute('normal', at(b, 3, 8)); g.setAttribute('aCol', at(c, 4, 12)); g.setAttribute('aMat', at(c, 4, 16)); if (/^[zgh]\d/.test(k)) g.setAttribute('aSkin', at(c, 3, 20, false));
+    g.setAttribute('position', at(a, 3, 0)); g.setAttribute('normal', at(b, 3, 8)); g.setAttribute('aCol', at(c, 4, 12)); g.setAttribute('aMat', at(c, 4, 16)); if (/^[zhwdf]\d/.test(k)) g.setAttribute('aSkin', at(c, 3, 20, false));
     g.setIndex(new THREE.BufferAttribute(w === 2 ? new Uint16Array(ix.buffer) : new Uint32Array(ix.buffer), 1)); if (head[k].i2) { const p4 = v => (v + 3) & ~3; let q = o + p4(l[0]) + p4(l[1]); g.userData.lod = head[k].i2.map((c, j) => { const lx = new Uint8Array(c * w); MeshoptDecoder.decodeIndexBuffer(lx, c, w, new Uint8Array(bin, q, l[j + 2])); q += p4(l[j + 2]); return new THREE.BufferAttribute(w === 2 ? new Uint16Array(lx.buffer) : new Uint32Array(lx.buffer), 1); }); } geos[k] = g; scaleOf[k] = s;
   }
 }
@@ -22,25 +22,31 @@ export function detailTexture(S = 512) {
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const h = (a, b) => H[((y + b + S) % S) * S + (x + a + S) % S], i = (y * S + x) * 4, c = v => Math.min(255, Math.max(0, 128 + v * 900)); d[i] = c(h(1, 0) - h(-1, 0)); d[i + 1] = c(h(0, 1) - h(0, -1)); d[i + 2] = h(0, 0) * 255; }
   const t = new THREE.DataTexture(d, S, S); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = LITE ? 2 : 4; t.needsUpdate = true; return t;
 }
-export const U = { tDet: { value: null }, tBone: { value: null }, uT: { value: 0 }, lampK: { value: 1 }, floodR: { value: 7 }, xD: { value: [0, 1, 2].map(() => new THREE.Vector4(0, 0, 1, 0)) }, tLM: { value: null }, amb: { value: .3 }, xC: { value: .98 }, dawn: { value: 0 }, fogC: { value: new THREE.Color(.03, .05, .08) }, tMoon: { value: null }, tSpot: { value: null }, mMoon: { value: null }, mSpot: { value: null }, bD: { value: new THREE.Vector3(0, 0, 1) }, bC: { value: new THREE.Vector2(.96, .98) }, bK: { value: 1 }, lite: { value: 0 } };
+export const U = { tDet: { value: null }, tBone: { value: null }, uT: { value: 0 }, lampK: { value: 1 }, floodR: { value: 7 }, xD: { value: [0, 1, 2].map(() => new THREE.Vector4(0, 0, 1, 0)) }, tLM: { value: null }, amb: { value: .3 }, xC: { value: .98 }, dawn: { value: 0 }, fogC: { value: new THREE.Color(.03, .05, .08) }, tMoon: { value: null }, tSpot: { value: null }, mMoon: { value: null }, mSpot: { value: null }, bD: { value: new THREE.Vector3(0, 0, 1) }, bC: { value: new THREE.Vector2(.96, .98) }, bK: { value: 1 }, lite: { value: 0 }, bCol: { value: new THREE.Color(1, .82, .55) }, aT: { value: new THREE.Vector3(1, 1, 1) }, gT: { value: new THREE.Color(1, 1, 1) }, swR: { value: 99 }, red: { value: 0 } };
 export const BONE = `attribute vec3 aSkin;attribute vec4 aInst;uniform highp sampler2D tBone;
 mat4 bone(float b){int r=int(aInst.x),c=int(b)*3;vec4 x=texelFetch(tBone,ivec2(c,r),0),y=texelFetch(tBone,ivec2(c+1,r),0),z=texelFetch(tBone,ivec2(c+2,r),0);return transpose(mat4(x,y,z,vec4(0.,0.,0.,1.)));}
 mat4 skinM(){float w=aSkin.z/255.;return bone(aSkin.x)*w+bone(aSkin.y)*(1.-w);}`;
 /* 一种自写的光照：天光、月光、主灯、副灯、岛灯一次算完，直接画到屏幕上。影子用显卡自带的比较，一次取样就是软边 */
-export const LIGHT = `uniform float dawn,amb;uniform vec3 fogC;uniform sampler2D tLM;
+export const LIGHT = `uniform float dawn,amb,red;uniform vec3 fogC,aT;uniform sampler2D tLM;
 vec3 lmap(vec3 w){return texture2D(tLM,w.xz/76.+.5).rgb*exp(-max(0.,w.y-1.6)*.33);}
-vec3 skyAmb(float y){return mix(mix(vec3(.22,.28,.33),vec3(.58,.84,1.2),y*.5+.5),mix(vec3(.75,.55,.45),vec3(1.5,1.2,1.15),y*.5+.5),dawn)*amb;}
-vec3 skyRef(vec3 r,float g){vec3 c=mix(vec3(.05,.07,.09),mix(vec3(.55,.8,1.15),vec3(1.5,.95,.7),dawn),smoothstep(-.35-g*.5,.55+g*.4,r.y));return amb*c+amb*1.5*vec3(.75,.9,1.15)*pow(max(0.,dot(r,vec3(-.525,.625,-.575))),mix(70.,3.,g))*mix(3.2,.35,g);}
-const vec3 MOON=vec3(-.525,.625,-.575);vec3 moonC(){return mix(vec3(1.5,1.9,2.5),vec3(2.7,1.75,1.05),dawn)*mix(amb*1.25,1.,dawn);}`;
+vec3 skyAmb(float y){return mix(mix(vec3(.22,.28,.33),vec3(.58,.84,1.2),y*.5+.5),mix(vec3(.75,.55,.45),vec3(1.5,1.2,1.15),y*.5+.5),dawn)*amb*aT;}
+vec3 skyRef(vec3 r,float g){vec3 c=mix(vec3(.05,.07,.09),mix(vec3(.55,.8,1.15),vec3(1.5,.95,.7),dawn),smoothstep(-.35-g*.5,.55+g*.4,r.y));return amb*c*aT+amb*1.5*vec3(.75,.9,1.15)*pow(max(0.,dot(r,vec3(-.525,.625,-.575))),mix(70.,3.,g))*mix(3.2,.35,g);}
+const vec3 MOON=vec3(-.525,.625,-.575);vec3 moonC(){return mix(vec3(1.5,1.9,2.5),vec3(2.7,1.75,1.05),dawn)*mix(amb*1.25,1.,dawn)*aT*mix(vec3(1.),vec3(2.1,.5,.42),red);}`;
 export const TONE = `\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n`;
-export function material({ skin = false, scale = 1, det = 1, freq = 1.6, sway = false, flat = false, crew = false, hot = null, side = THREE.FrontSide } = {}) {
-  const def = { DET: (crew ? det * .4 : det).toFixed(2), FREQ: freq.toFixed(2) }; if (skin) def.SKIN = 1; if (sway) def.SWAY = 1; if (flat) def.FLAT = 1; if (crew) def.CREW = 1; if (hot) def.HOT = 1;
+export function material({ skin = false, scale = 1, det = 1, freq = 1.6, sway = false, flat = false, age = false, crew = false, hot = null, side = THREE.FrontSide } = {}) {
+  const def = { DET: (crew ? det * .4 : det).toFixed(2), FREQ: freq.toFixed(2) }; if (skin) def.SKIN = 1; if (sway) def.SWAY = 1; if (flat) def.FLAT = 1; if (age) def.AGE = 1; if (crew) def.CREW = 1; if (hot) def.HOT = 1;
   return new THREE.ShaderMaterial({ side, defines: def, uniforms: { ...U, uS: { value: scale }, heat: hot || { value: 0 } }, vertexShader: `
     attribute vec4 aCol,aMat;varying vec4 vC,vM;varying vec3 vO,vOn,vW,vN;varying mat3 vR;uniform float uS,uT;
+    #ifdef AGE
+    attribute vec4 aCol2;uniform float swR;
+    #endif
     #ifdef SKIN
     ${BONE} varying vec3 vI;
     #endif
     void main(){vec3 lp=position*uS;mat3 rot=mat3(1.);vO=lp;vOn=normal;vC=vec4(pow(aCol.rgb,vec3(2.2)),aCol.a);vM=aMat;
+    #ifdef AGE
+      vC=mix(vC,vec4(pow(aCol2.rgb,vec3(2.2)),aCol2.a),step(length(position.xz),swR));
+    #endif
     #ifdef SKIN
       mat4 sk=skinM();rot=mat3(sk);rot[0]=normalize(rot[0]+1e-6);rot[1]=normalize(rot[1]+1e-6);rot[2]=normalize(rot[2]+1e-6);vI=aInst.yzw;vec3 wp=(sk*vec4(lp,1.)).xyz;
     #else
@@ -55,11 +61,12 @@ export function material({ skin = false, scale = 1, det = 1, freq = 1.6, sway = 
     #endif
       vR=rot;vN=rot*normal;vW=wp;
       gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`, fragmentShader: `
-    varying vec4 vC,vM;varying vec3 vO,vOn,vW,vN;varying mat3 vR;uniform sampler2D tDet;uniform highp sampler2DShadow tMoon,tSpot;uniform mat4 mMoon,mSpot;uniform float lampK,xC,bK,lite,heat;uniform vec4 xD[3];uniform vec3 bD;uniform vec2 bC;
+    varying vec4 vC,vM;varying vec3 vO,vOn,vW,vN;varying mat3 vR;uniform sampler2D tDet;uniform highp sampler2DShadow tMoon,tSpot;uniform mat4 mMoon,mSpot;uniform vec3 bCol,gT;uniform float lampK,xC,bK,lite,heat;uniform vec4 xD[3];uniform vec3 bD;uniform vec2 bC;
     #ifdef SKIN
     varying vec3 vI;
     #endif
     ${LIGHT}
+    float satu(vec3 c){float a=max(c.r,max(c.g,c.b));return smoothstep(.55,.95,1.-min(c.r,min(c.g,c.b))/(a+1e-4));}
     void main(){vec4 gD,gM;vec3 gG;
     #ifdef FLAT
       gD=texture2D(tDet,vO.xz*FREQ);gM=texture2D(tDet,vO.xz*.13+.37);gG=vec3(gD.r-.502,0.,gD.g-.502);
@@ -83,7 +90,7 @@ export function material({ skin = false, scale = 1, det = 1, freq = 1.6, sway = 
     #endif
       rgh=clamp(rgh,.08,1.);vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;vec3 gv=vR*gG;gv-=N*dot(gv,N);N=normalize(N-gv*DET*(1.-vM.b));
     #ifdef SWAY
-      N=normalize(vec3(N.x*.3,1.,N.z*.3));base*=2.6;ao=1.;
+      N=normalize(vec3(N.x*.3,1.,N.z*.3));base*=2.6*gT;ao=1.;
     #endif
 
       vec3 V=normalize(cameraPosition-vW),R=reflect(-V,N),dif=base*(1.-met),f0=mix(vec3(.04),base,met);float nv=max(.02,dot(N,V)),a2=rgh*rgh;a2*=a2;
@@ -96,17 +103,17 @@ export function material({ skin = false, scale = 1, det = 1, freq = 1.6, sway = 
       vec3 F=vec3(0.,7.3,0.)-vW;float fd=length(F),gr=dot(vW.xz,vW.xz);F/=fd;float cn=0.,c=dot(-F,bD);
       if(gr>4.84){if(c>bC.x&&bK>.01){vec4 s=mSpot*vec4(vW+N*.05,1.);s.xyz/=s.w;float t=.0009;cn=(texture(tSpot,vec3(s.xy+vec2(-t,-t*.4),s.z-.0012))+texture(tSpot,vec3(s.xy+vec2(t*.4,-t),s.z-.0012))+texture(tSpot,vec3(s.xy+vec2(t,t*.4),s.z-.0012))+texture(tSpot,vec3(s.xy+vec2(-t*.4,t),s.z-.0012)))*.25*smoothstep(bC.x,bC.y,c)*bK;}
         for(int i=0;i<3;i++)if(xD[i].w>.01)cn+=smoothstep(xC,mix(xC,1.,.45),dot(-F,xD[i].xyz))*xD[i].w*.85;cn=min(cn,1.5);
-        if(cn>.003){float fl=max(0.,dot(N,F));vec3 h=normalize(V+F);float q=max(0.,dot(N,h)),dq=q*q*(a2-1.)+1.;col+=vec3(1.,.82,.55)*cn*min(4.6,58./fd)*(dif*(.16+.84*fl)*mix(1.,ao,.6)+f0*min(3.,a2/(dq*dq))*.2*fl);}}
+        if(cn>.003){float fl=max(0.,dot(N,F));vec3 h=normalize(V+F);float q=max(0.,dot(N,h)),dq=q*q*(a2-1.)+1.;col+=bCol*cn*min(4.6,58./fd)*(dif*(.16+.84*fl)*mix(1.,ao,.6)+f0*min(3.,a2/(dq*dq))*.2*fl);}}
       // 发光与轮廓
     #ifdef SKIN
-      col+=base*vM.b*9.*vI.z+vec3(1.,.4,.18)*vI.y*.12;float rm=1.-nv;rm*=rm*rm;
+      col+=base*vM.b*mix(9.,2.6,satu(base))*vI.z+(vI.y<0.?vec3(.05,.42,.9)*-vI.y*.34:vec3(1.,.4,.18)*vI.y*.1);float rm=1.-nv;rm*=rm*rm;
       #ifdef CREW
       col+=vec3(.16,.13,.09)*rm*ao;
       #else
       col+=vec3(.05,.1,.12)*rm*ao;
       #endif
     #else
-      col+=base*vM.b*7.*lampK;
+      col+=base*vM.b*mix(7.,2.4,satu(base))*lampK;
       #ifdef HOT
       col+=vec3(1.6,.32,.04)*heat*smoothstep(.55,1.45,vO.z)*(.5+gD.b);
       #endif
