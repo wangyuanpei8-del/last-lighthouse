@@ -91,9 +91,10 @@ export function controls(c,F,opts,book,limit,count,stock,prize){
       const price=works[b.id][1],restore=cost(b);
       text(works[b.id][0]+' Lv.'+b.lv+' · 耐久 '+ceil(b.hp)+' / '+maxHp(b)+' · '+works[b.id][2]);
       add(button('维修 '+restore,()=>act(()=>b.hp=maxHp(b),restore),wet||b.hp>=maxHp(b)||G.gold<restore),
-        button('升级 '+price,()=>act(()=>{b.lv++;b.hp=maxHp(b);},price),wet||!b.hp||b.lv>=3||G.gold<price),
+        button(b.lv>=3?'已满级':'升级 '+price,()=>act(()=>{b.lv++;b.hp=maxHp(b);},price),wet||!b.hp||b.lv>=3||G.gold<price),
         button('移动',()=>{moving=slot;render(true);},wet||!b.hp),
         button('拆除 +'+floor(price*.4*b.lv*b.hp/maxHp(b)),()=>act(()=>{G.gold+=floor(price*.4*b.lv*b.hp/maxHp(b));v.slots[slot]=null;}),wet));
+      if(b.hp&&b.lv<3)text('升到 Lv.'+(b.lv+1)+'：'+upText(b)+'，并修满。');
     }else if(!wet){
       const q=row();
       works.forEach(([n,price,d],id)=>{
@@ -104,6 +105,11 @@ export function controls(c,F,opts,book,limit,count,stock,prize){
       });
     }
   }
+  // 升一级前后的数字，算法和 coast.js、campaign.js 里一致
+  const upKind=id=>[0,1,3,4,5,9,11].includes(id)?n=>'伤害 '+n*100+'%':id===6?n=>'每秒回血 '+n*2.5+'%':id===7?n=>'每秒电力 '+n*4:id===12?n=>'每夜金钱 '+n*12:null;
+  const after=(f,n)=>f(n)+' → '+f(n+1).replace(/^[^\d]*/,'');
+  const upText=b=>[upKind(b.id)&&after(upKind(b.id),b.lv),'耐久 '+maxHp(b)+' → '+maxHp({...b,lv:b.lv+1})].filter(Boolean).join('，');
+  const power=n=>Math.round(100+(n-1)*55)+'%';
   function roster(){
     title('远航伙伴 · '+count()+' / '+limit());
     text('原班四位在底栏招募。以下八位与他们共用名额，自主作战，在此升级。');
@@ -115,7 +121,7 @@ export function controls(c,F,opts,book,limit,count,stock,prize){
       }
       const full=p&&p.hp&&p.lv>=5;
       const label=!p?'招募':!p.hp?'复活':full?'已满级':'升级';
-      card(q,n+(p?' Lv.'+p.lv+' · '+ceil(p.hp)+' 血':'')+' · '+label+(full?'':' '+fee),d,()=>act(()=>{
+      card(q,n+(p?' Lv.'+p.lv+' · '+ceil(p.hp)+' 血':'')+' · '+label+(full?'':' '+fee),p&&p.hp&&!full?(id===6?'治疗和伤害 ':id===0?'伤害和修理 ':'伤害 ')+power(p.lv)+' → '+power(p.lv+1)+'，血量上限 '+p.max+' → '+(p.max+60)+'，并回满。':d,()=>act(()=>{
         if(!p){v.everRecruited=true;v.team.push({id,lv:1,...home(v.team.length),hp:110,max:110});}
         else{if(p.hp){p.lv++;p.max+=60;}p.hp=p.max;}
       },fee),full||(!p&&count()>=limit())||fee>G.gold,!!p,15+id);
