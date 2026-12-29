@@ -1,4 +1,4 @@
-import { maps,modes,towers,tech,trials,legends,classes,eras,risks,places,maxHp,medals,endings,randomFor,fresh,loadBook,target } from './atlas.js';
+import { maps,modes,towers,tech,trials,legends,classes,eras,risks,places,maxHp,medals,rewards,endings,randomFor,fresh,loadBook,target } from './atlas.js';
 import { sample } from './watch.js';
 import { RELICS } from './relics.js';
 import { outpost } from './outpost.js';
@@ -25,7 +25,7 @@ export function campaign(c) {
     return v.tower===4?4:v.limit;
   }
   function reset(loading){
-    if(!loading)G.v=fresh(options);
+    if(!loading)G.v=fresh({...options,lockReef:book.ach.length<2});
     const v=G.v;
     if(!loading){
       if(v.mode===3){G.diff=1;G.expedition=false;}
@@ -146,7 +146,9 @@ export function campaign(c) {
     const mvp=classes.map((name,i)=>[name,i<4?G.ds[i+2][1]+G.ds[i+6][1]:G.ds[i+8][1]]).sort((a,b)=>b[1]-a[1]);
     const pct=n=>round(100*n/max(1,total))+'%';
     const tall=[['主炮',G.ds[0][1]],['机关改造',G.ds[1][1]],['设施',G.ds[10][1]],['传说科技',G.ds[11][1]]].sort((a,b)=>b[1]-a[1]);
-    const flags=[win&&!count(),win&&!v.auto,win&&G.hp<=1,G.kills>=3000,win&&Object.keys(G.rel).length&&Object.keys(G.rel).every(k=>RELICS.find(r=>r.id===k)?.tag==='火'),v.legends.length>=3,G.endless&&G.wave>=50,v.rescued>=4&&!v.missed,v.secret,G.interrupts>=(v.mode===1?4:2)];
+    const bestItem=Object.entries(v.equipment||{}).sort((a,b)=>b[1]-a[1])[0];
+    const earnedBefore=book.ach.length;
+    const flags=[win&&!count()&&!v.everRecruited,win&&!v.auto,win&&G.hp<=1,G.kills>=3000,win&&Object.keys(G.rel).length&&Object.keys(G.rel).every(k=>RELICS.find(r=>r.id===k)?.tag==='火'),v.legends.length>=3,G.endless&&G.wave>=50,v.rescued>=4&&!v.missed,v.secret,G.interrupts>=(v.mode===1?4:2)];
     const unlocked=[];
     flags.forEach((yes,i)=>{if(yes&&!book.ach.includes(i)){book.ach.push(i);unlocked.push(medals[i]);}});
     const ending=v.mode===1?4:v.secret?2:v.rescued>=3?1:!count()?3:0;
@@ -162,9 +164,11 @@ export function campaign(c) {
       win?'结局 · '+endings[ending]+'    '+['雾散了，归港的汽笛穿过礁石。','获救者接过灯钥匙，下一班守夜人已就位。','海底的来信只有一句话，别再点亮那座塔。','岛上只剩你和那束光。','第五次跃迁后，海图上出现了另一片星空。'][ending]:'失守 · '+maps[v.map][0],
       build, '总伤害 '+round(total)+' · 主炮 '+pct(G.ds[0][1])+' · 伙伴 '+pct(mvp.reduce((a,p)=>a+p[1],0)),
       '塔身承伤 '+round(v.taken)+' · 获得 '+floor(v.earned)+' 金 · 营救 '+v.rescued+' 艘',
-      '伙伴 MVP '+(mvp[0][1]?mvp[0][0]:'无')+' · 最强火力 '+tall[0][0],
+      '伙伴 MVP '+(mvp[0][1]?mvp[0][0]:'无')+' · 最强火力 '+(tall[0][1]?tall[0][0]:'无'),
+      bestItem?'最强装备 · '+bestItem[0]+'  '+round(bestItem[1])+' 直接伤害':'',
       '得分 '+score+' · 同组最佳 '+book.best[key]+' · 种子 '+v.seed,
-      unlocked.length?'新成就 · '+unlocked.join('、')+' · 解锁星纹塔饰':''
+      unlocked.length?'新成就 · '+unlocked.join('、'):'',
+      ...rewards.slice(earnedBefore,book.ach.length).map(s=>'解锁 · '+s)
     ].filter(Boolean).join('\n');
   }
   const ui=controls(c,F,options,book,limit,count,stock,prize);
