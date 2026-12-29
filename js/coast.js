@@ -20,7 +20,7 @@ export function front(c) {
   }
   function wet(i) {return (i>=6?r.tide>.32:r.tide>.94)||(v.map===1&&places[i].x>11&&!v.bridge);}
   const scale=()=>hpScale(max(1,G.wave))*(1+v.research*.16);
-  const hit=(z,k,src=10)=>{if(live(z))damage(z,k*scale(),null,{soft:1,quiet:true,channel:src});};
+  const hit=(z,k,src=10,facility)=>{if(live(z))damage(z,k*scale(),null,{soft:1,quiet:true,channel:src,facility});};
   function nearest(p,d=40) {
     let best=null;
     for(const z of horde.list)if(live(z)){const q=range(z,p);if(q<d){d=q;best=z;}}
@@ -29,9 +29,9 @@ export function front(c) {
   function ray(p,z,col=[1.7,1,.36],y=1.8) {
     fx.ray(V(p.x,y,p.z),V(z.x,1,z.z),col,.08,.16);
   }
-  function splash(p,d,k,src=10) {
+  function splash(p,d,k,src=10,facility) {
     fx.ring(p.x,.5,p.z,d,.6,1.6,.55,.16,.16);
-    for(const z of [...horde.list])if(range(z,p)<d)hit(z,k,src);
+    for(const z of [...horde.list])if(range(z,p)<d)hit(z,k,src,facility);
   }
   function heal(n) {if(!has(5)&&G.hp>0)G.hp=min(G.maxHp,G.hp+n);}
   function attack(b,i,dt) {
@@ -57,12 +57,12 @@ export function front(c) {
       z.x+=sin(b.dir)*-dt*3;z.z+=cos(b.dir)*-dt*3;
     }
     if(!due('b'+i,[1,.24,2,.6,1,.55,2,2,2,2,2,3,2,1,.5][id]))return;
-    if(id===0||id===1){ray(p,z);hit(z,(id===0?.55:.15)*l);}
-    if(id===3||id===14)for(const q of horde.list)if(live(q)&&range(p,q)<4){q.cold=1.1;q.rush=0;if(id===3)hit(q,.12*l);}
-    if(id===4){b.hp=0;splash(p,5,3*l);}
-    if(id===5){ray(p,z,[3,.36,.1]);splash(z,3,.32*l);}
-    if(id===9){z.es=z.sh=0;z.stun=z.type==='boss'?.2:1.3;ray(p,z,[.3,2,3]);hit(z,1.2*l);}
-    if(id===11){ray(p,z);splash(z,4,1.26*l);}
+    if(id===0||id===1){ray(p,z);hit(z,(id===0?.55:.15)*l,10,id);}
+    if(id===3||id===14)for(const q of horde.list)if(live(q)&&range(p,q)<4){q.cold=1.1;q.rush=0;if(id===3)hit(q,.12*l,10,id);}
+    if(id===4){b.hp=0;splash(p,5,3*l,10,id);}
+    if(id===5){ray(p,z,[3,.36,.1]);splash(z,3,.32*l,10,id);}
+    if(id===9){z.es=z.sh=0;z.stun=z.type==='boss'?.2:1.3;ray(p,z,[.3,2,3]);hit(z,1.2*l,10,id);}
+    if(id===11){ray(p,z);splash(z,4,1.26*l,10,id);}
     if(id===13&&dist>0){z.x+=sin(b.dir);z.z+=cos(b.dir);}
   }
   function raise(z){
