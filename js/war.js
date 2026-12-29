@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { model, geos, scaleOf, material } from './assets.js';
 import { H, shore, props } from './world.js';
-import { SPEC, DIFF, dirOf, hpScale, clawScale } from './ages.js';
+import { works } from './atlas.js';
+import { AGES, SPEC, DIFF, dirOf, hpScale, clawScale } from './ages.js';
 const { sin, cos, min, max, hypot, atan2, abs } = Math, R = (a = 0, b = 1) => a + Math.random() * (b - a);
 export const EV = {
   rift: { need: 2.2, life: 17, r: 2.7, name: '尸巢', text: '按住光柱烧掉它，不然会一直爬出丧尸', c: '#ff9a3c' },
@@ -97,6 +98,15 @@ export function makeWar(c) {
   /* 伤害统计：0 塔上武器，1 机关和改造，2 到 5 伙伴平时出手，6 到 9 伙伴的绝招。每格是 [今晚, 整局, 打倒] */
   const blank = () => Array.from({ length: 20 }, () => [0, 0, 0]);
   const srcOf = o => o.channel != null ? o.channel : o.src === 'gun' ? 0 : o.ally && o.ally.cls >= 0 ? 2 + o.ally.cls + (o.sk ? 4 : 0) : 1;
-  function count(o, n, kill) { const s = (G.ds ??= blank())[srcOf(o)]; s[0] += n; s[1] += n; if (kill) s[2]++; }
+  function count(o, n, kill) { 
+    const source=srcOf(o), s=(G.ds ??= blank())[source];
+    s[0]+=n; s[1]+=n; if(kill)s[2]++;
+    // 只归入能明确追溯到武器或设施的有效伤害，不把中毒等后续伤害重复记账。
+    const name=source===0 ? AGES[G.age].weapon.name : source===10 ? works[o.facility]?.[0] : null;
+    if(name && G.v && n>0){
+      const totals=G.v.equipment??={};
+      totals[name]=(totals[name]||0)+n;
+    }
+  }
   return { dress, make, shield, exposed, think, died, schedule, tick, jammed, setPost, markers, grab, forecast, count, blank, D };
 }
