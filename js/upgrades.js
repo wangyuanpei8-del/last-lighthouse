@@ -1,6 +1,6 @@
 // 每波后三选一。max 是能选几次，need 是前置，text 按已有级数给出说明
 export const UPS = [
-  { id: 'auto', kind: '灯', name: '自动追光', max: 1, first: 1, text: () => '灯塔自己找最近的丧尸照。你动鼠标时听你的，停手就自动。' },
+  { id: 'auto', kind: '灯', name: '自动追光', max: 1, first: 1, text: () => '以后灯塔自己找丧尸照，完全不用动鼠标。' },
   { id: 'lamp', kind: '灯', name: '加一盏灯', max: 2, need: 'auto', text: n => n ? '再多一束自动光柱，三束各照各的。' : '多一束自动光柱，和主灯分头照。' },
   { id: 'wide', kind: '灯', name: '大透镜', max: 3, text: () => '所有光柱变宽，一次能照住更多丧尸。' },
   { id: 'flood', kind: '灯', name: '岛灯', max: 3, text: n => ['塔周围立起一圈路灯，圈里一直算照亮。', '再往外立一圈路灯，照亮半座岛。', '路灯铺到岸边，整座岛几乎都亮。'][n] },
@@ -30,4 +30,4 @@ export function wavePlan(w) {
   if (w % 6 === 0) for (let i = 0; i < w / 6; i++) p.push([len * .45 + i * 3, a0 + i * 2.6, 'boss']);
   return p.sort((x, y) => x[0] - y[0]);
 }
-export const hpScale = w => 1 + (w - 1) * .17 + Math.max(0, w - 4) ** 1.35 * .15, spScale = w => Math.min(1.45, 1 + (w - 1) * .028);
+export const hpScale = w => 1 + (w - 1) * .17 + Math.max(0, w - 4) ** 1.45 * .24, spScale = w => Math.min(1.45, 1 + (w - 1) * .028);

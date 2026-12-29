@@ -10,7 +10,7 @@ button{font:inherit;font-weight:700;color:#1b1206;background:#ffbe63;border:0;bo
 #title{background:linear-gradient(90deg,#05090fe0,#05090f00 58%)}h1,h2{font-size:clamp(46px,7.4vw,92px);line-height:1.05;font-weight:800;text-shadow:0 4px 40px #000}.sheet p{max-width:23em;font-size:18px;color:#d8d2c4;text-shadow:0 1px 8px #000}
 #end{align-items:center;text-align:center;background:#05090f9c}
 #end.win{background:#1a0f0855}
-#hud{position:fixed;inset:0;pointer-events:none;padding:max(16px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 18px max(18px,env(safe-area-inset-left));display:flex;justify-content:space-between;align-items:flex-start}
+#vig{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,#a0100800 45%,#a01008cc 100%)}#hud{position:fixed;inset:0;pointer-events:none;padding:max(16px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 18px max(18px,env(safe-area-inset-left));display:flex;justify-content:space-between;align-items:flex-start}
 .stat{text-shadow:0 1px 6px #000;font-weight:700}.stat small{display:block;font-weight:400;font-size:14px;color:#c9c3b6}.stat b{font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}.hp{width:min(38vw,250px);height:10px;border-radius:3px;background:#00000090;overflow:hidden;margin-top:6px}.hp i{display:block;height:100%;background:#ffbe63;transform-origin:0 0;transition:transform .2s}.low .hp i{background:#ff5238}.r{text-align:right}
 #tip{position:fixed;left:50%;bottom:210px;transform:translateX(-50%);width:max-content;max-width:90vw;text-align:center;font-size:18px;font-weight:700;text-shadow:0 1px 8px #000,0 0 2px #000;opacity:0;transition:opacity .6s;pointer-events:none}#tip.on{opacity:1}
 #set{position:fixed;right:max(18px,env(safe-area-inset-right));top:max(112px,env(safe-area-inset-top));flex-direction:column;align-items:flex-end;display:flex;gap:8px;z-index:3}#set button{min-height:44px;padding:0 14px;font-size:15px;font-weight:400;color:#f3ead8;background:#0b131ccc;box-shadow:none}#set button:hover{background:#1a2836}
@@ -26,7 +26,7 @@ button{font:inherit;font-weight:700;color:#1b1206;background:#ffbe63;border:0;bo
 </style>
 <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.min.js","three/addons/":"./vendor/three/examples/jsm/"}}</script></head>
 <body><canvas id="view" aria-label="灯塔与小岛的三维画面"></canvas>
-<div id="hud" hidden><div class="stat"><small>塔身</small><b id="hpn">100</b><div class="hp"><i id="hp"></i></div></div><div id="boss" hidden><small>溺亡船长</small><div class="hp"><i id="bhp"></i></div></div><div class="stat r"><small>剩余丧尸</small><b id="left">0</b><small id="wv"></small></div></div>
+<div id="vig"></div><div id="hud" hidden><div class="stat"><small>塔身</small><b id="hpn">100</b><div class="hp"><i id="hp"></i></div></div><div id="boss" hidden><small>溺亡船长</small><div class="hp"><i id="bhp"></i></div></div><div class="stat r"><small>剩余丧尸</small><b id="left">0</b><small id="wv"></small></div></div>
 <section id="pick" hidden><h2 id="pickT"></h2><p>选一样，装到灯塔上</p><div id="cards"></div></section>
 <div id="ban"></div><div id="tip"></div>
 <section id="title" class="sheet" hidden><h1>末日灯塔</h1><p>丧尸从四面的海里爬上岛。转动光柱照住它们，机枪会朝光里开火。每守住一波，就给灯塔添一样装备，打倒丧尸攒下的补给，可以招兵、给他们晋升。守满 12 波就天亮。</p><button id="go">点亮灯塔</button></section>
