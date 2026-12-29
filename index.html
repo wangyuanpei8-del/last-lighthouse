@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>末日灯塔</title>
+<meta name="claude:search" content="一座灯塔立在黑夜的小岛上，丧尸从四周的海里爬上来。玩家转动灯塔的光柱，照到的丧尸会变慢，塔上的机枪自动开火。三维单塔塔防小游戏，全部模型实际建模。">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#05090f">
+<style>
+*{box-sizing:border-box;margin:0}html,body{height:100%;overflow:hidden;background:#05090f;color:#f3ead8;font:16px/1.55 "PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}#view{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+button{font:inherit;font-weight:700;color:#1b1206;background:#ffbe63;border:0;border-radius:6px;min-height:52px;padding:0 34px;font-size:19px;cursor:pointer;box-shadow:inset 0 -4px 0 #c97f24,0 10px 40px #ffa63a55}button:hover{background:#ffd08a}button:active{transform:translateY(2px);box-shadow:inset 0 -2px 0 #c97f24}button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.sheet{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:20px;padding:max(24px,env(safe-area-inset-top)) max(7vw,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(7vw,env(safe-area-inset-left));pointer-events:none}.sheet>*{pointer-events:auto}
+#title{background:linear-gradient(90deg,#05090fe0,#05090f00 58%)}h1,h2{font-size:clamp(46px,7.4vw,92px);line-height:1.05;font-weight:800;text-shadow:0 4px 40px #000}.sheet p{max-width:23em;font-size:18px;color:#d8d2c4;text-shadow:0 1px 8px #000}
+#end{align-items:center;text-align:center;background:#05090f9c}
+#end.win{background:#1a0f0855}
+#hud{position:fixed;inset:0;pointer-events:none;padding:max(16px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 18px max(18px,env(safe-area-inset-left));display:flex;justify-content:space-between;align-items:flex-start}
+.stat{text-shadow:0 1px 6px #000;font-weight:700}.stat small{display:block;font-weight:400;font-size:14px;color:#c9c3b6}.stat b{font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}.hp{width:min(38vw,250px);height:10px;border-radius:3px;background:#00000090;overflow:hidden;margin-top:6px}.hp i{display:block;height:100%;background:#ffbe63;transform-origin:0 0;transition:transform .2s}.low .hp i{background:#ff5238}.r{text-align:right}
+#tip{position:fixed;left:50%;bottom:max(7vh,env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:90vw;text-align:center;font-size:18px;font-weight:700;text-shadow:0 1px 8px #000,0 0 2px #000;opacity:0;transition:opacity .6s;pointer-events:none}#tip.on{opacity:1}
+#snd{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));min-height:44px;padding:0 14px;font-size:15px;font-weight:400;color:#f3ead8;background:#0b131ccc;box-shadow:none}#snd:hover{background:#1a2836}
+#load{position:fixed;inset:0;display:grid;place-content:center;gap:14px;background:#05090f;text-align:center}#load div{width:220px;height:6px;background:#1a2530;border-radius:3px;overflow:hidden}#bar{display:block;height:100%;width:4%;background:#ffbe63;transition:width .3s}
+@media(max-width:700px){#title{justify-content:flex-end;padding-bottom:88px;background:linear-gradient(0deg,#05090fee,#05090f00 62%)}.sheet p{font-size:16px}}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.min.js","three/addons/":"./vendor/three/examples/jsm/"}}</script></head>
+<body><canvas id="view" aria-label="灯塔与小岛的三维画面"></canvas>
+<div id="hud" hidden><div class="stat"><small>塔身</small><b id="hpn">100</b><div class="hp"><i id="hp"></i></div></div><div class="stat r"><small>剩余丧尸</small><b id="left">0</b></div></div>
+<div id="tip">移动鼠标或手指转动光柱，照住丧尸，机枪会自己开火</div>
+<section id="title" class="sheet" hidden><h1>末日灯塔</h1><p>丧尸正从海里爬上岛。转动光柱照住它们，照到的会变慢，塔上的机枪会朝光里开火。守到天亮。</p><button id="go">点亮灯塔</button></section>
+<section id="end" class="sheet" hidden><h2 id="endT"></h2><p id="endS"></p><button id="again">再守一夜</button></section>
+<button id="snd" aria-pressed="true">声音开</button><div id="load"><span>正在搬运灯塔</span><div><i id="bar"></i></div></div>
+<script type="module" src="js/main.js"></script></body></html>
