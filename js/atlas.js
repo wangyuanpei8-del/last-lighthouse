@@ -60,6 +60,7 @@ export const legends = [
  ['最后的篝火','塔身上限降为 1，每 10 秒无敌 8 秒。'],['末日炸弹','每夜手动引爆一次，全岛轰炸，设施损失三成耐久。']
 ];
 export const eras = ['蒸汽潜航','浮空港','离子风暴','恒星熔炉','破晓纪元'];
+export const rewards = ['星纹塔饰和雇佣兵','备用电池和深海孤礁'];
 export const medals = ['只身守望','亲手举灯','命悬一线','三千斩','纯火','三件传说','五十夜','无人落水','深海猎手','完美打断'];
 export const endings = ['破晓归航','灯火相传','深渊回声','孤塔长明','星海新航'];
 export const places = Array.from({length:12},(_,i)=>{
@@ -79,7 +80,8 @@ export function randomFor(label) {
 export function fresh(opts={},date=new Date()) {
   const daily=opts.mode===3, seed=daily ? date.toISOString().slice(0,10) : String(opts.seed||Math.floor(Math.random()*1e8)).slice(0,30);
   const random=randomFor(seed);
-  const map=daily || opts.map===-1 ? Math.floor(random()*maps.length) : opts.map||0;
+  const available=daily||!opts.lockReef?maps.length:maps.length-1;
+  const map=daily || opts.map===-1 ? Math.floor(random()*available) : opts.map>=available?0:opts.map||0;
   const slots=Array(12).fill(null);
   if(map===6) for(const i of [6,11]) slots[i]={id:11,lv:2,hp:0};
   return {mode:opts.mode||0, seed, map, tower:daily?0:opts.tower||0, rank:daily?0:opts.rank||0,
