@@ -86,7 +86,7 @@ export class Horde {
   write(z) {
     const d = this.tex.image.data, p = z.P, base = z.row * NB * 12, s = z.size;
     for (let b = 0; b < NB; b++) { const [a, e, r0, r1] = BONES[b], i = a * 3, k = e * 3, o = base + b * 12;
-      if (z.mask >> b & 1) { let c = b; if (z.gib) { c = z.root; } else while (BONES[c][4] >= 0 && z.mask >> BONES[c][4] & 1) c = BONES[c][4]; const q = BONES[c][0] * 3; for (let n = 0; n < 3; n++) { d[o + n * 4] = d[o + n * 4 + 1] = d[o + n * 4 + 2] = 0; d[o + n * 4 + 3] = p[q + n]; } continue; }
+      if (z.mask >> b & 1) { let c = b; if (z.gib) { c = z.root ?? 0; } else while (BONES[c][4] >= 0 && z.mask >> BONES[c][4] & 1) c = BONES[c][4]; const q = BONES[c][0] * 3; for (let n = 0; n < 3; n++) { d[o + n * 4] = d[o + n * 4 + 1] = d[o + n * 4 + 2] = 0; d[o + n * 4 + 3] = p[q + n]; } continue; }
       const u = r0 * 3, v = r1 * 3; basis(Q, p[i], p[i + 1], p[i + 2], p[k], p[k + 1], p[k + 2], p[v] - p[u], p[v + 1] - p[u + 1], p[v + 2] - p[u + 2]); const B = RB[b], c = REST[a];
       for (let n = 0; n < 3; n++) { const X = (Q[n] * B[0] + Q[3 + n] * B[3] + Q[6 + n] * B[6]) * s, Y = (Q[n] * B[1] + Q[3 + n] * B[4] + Q[6 + n] * B[7]) * s, Z = (Q[n] * B[2] + Q[3 + n] * B[5] + Q[6 + n] * B[8]) * s, w = o + n * 4; d[w] = X; d[w + 1] = Y; d[w + 2] = Z; d[w + 3] = p[i + n] - X * c[0] - Y * c[1] - Z * c[2]; } }
   }
