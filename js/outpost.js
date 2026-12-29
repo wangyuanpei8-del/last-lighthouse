@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { H,reshape } from './world.js';
 import { places, jobs, maxHp } from './atlas.js';
+const {sin,cos}=Math;
 
 // 共享三批实例。营地工位、守卫、舰体和战损只更新矩阵，不在战斗中反复创建材质。
 export function outpost(scene,world,G) {
