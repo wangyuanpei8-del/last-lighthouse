@@ -31,7 +31,7 @@ export const TOWER = [
 ];
 export const NIGHTS = 15, ageOf = w => Math.min(4, Math.floor((w - 1) / 3)), isBoss = w => w % 3 === 0;
 // 生命随夜晚变长；首领的生命写在各时代里
-export const hpScale = w => 1.0 * (1 + (w - 1) * .4 + Math.max(0, w - 2) ** 2.2 * .66) * (1 + Math.max(0, w - 3) * .075), spScale = w => Math.min(1.35, 1 + (w - 1) * .025), clawScale = w => 1 + (w - 1) * .23;
+export const hpScale = w => 1.0 * (1 + (w - 1) * .4 + Math.max(0, w - 2) ** 2.2 * .66) * (1 + Math.max(0, w - 3) * .24) * (1 + Math.max(0, w - 12) * .08), spScale = w => Math.min(1.35, 1 + (w - 1) * .025), clawScale = w => 1 + (w - 1) * .3;
 // 今晚是什么夜晚：二选一，越险赏得越多
 export const MODS = {
   calm: { name: '平静的夜', text: '和平常一样', win: '没有额外的赏', n: 1 },
