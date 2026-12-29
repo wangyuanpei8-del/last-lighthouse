@@ -32,7 +32,7 @@ export function sample(items, count, random = Math.random) {
 export function overload(phase) {
   const node = x => ({ x, z: 0, charge: 0 });
   return phase === 1
-    ? { nodes: [node(-9), node(9)], need: .8, time: 10, hit: .45 }
+    ? { nodes: [node(-9), {...node(0), z: -11}, node(9)], need: .75, time: 10, hit: .45 }
     : { nodes: [node(9)], need: 1.6, time: 9, hit: .75 };
 }
 
