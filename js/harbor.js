@@ -1,4 +1,4 @@
-import { maps,modes,towers,tech,trials,legends,classes,eras,risks,places,maxHp,medals,endings,randomFor,works,jobs,links,cost } from './atlas.js';
+import { maps,modes,towers,tech,trials,legends,classes,eras,risks,places,maxHp,medals,rewards,endings,randomFor,works,jobs,links,cost } from './atlas.js';
 import { sample } from './watch.js';
 import { AGES,hpScale } from './ages.js';
 import { RELICS } from './relics.js';
@@ -42,7 +42,7 @@ export function controls(c,F,opts,book,limit,count,stock,prize){
     medals.forEach((s,i)=>card(q,(book.ach.includes(i)?'★ ':'☆ ')+s,['零伙伴通关','不买自动追光通关','剩 1 血通关','单局击杀 3000','只持火系改造通关','集齐三件传说','无尽存活 50 夜','救四船且无遗漏','击败隐藏首领','成功打断两次'][i]));
     title('结局');text(endings.map((s,i)=>book.end.includes(i)?s:'未发现').join(' · '));
     title('传说图鉴');q=row();legends.forEach(([n,d],i)=>card(q,(book.seen.includes(i)?'◆ ':'◇ ')+n,d));
-    text('首次达成成就可获得星纹塔饰，第二枚勋章解锁备用电池。每日挑战不带入这些奖励。');
+    text('第一枚勋章解锁'+rewards[0]+'，第二枚解锁'+rewards[1]+'。每日挑战统一开放雇佣兵及全部海域，不带塔饰和备用电池。');
     title('伙伴组合');q=row();for(const [a,b,n,d] of links)card(q,n+' · '+classes[a]+'＋'+classes[b],d);
     title('岛上改造');q=row();RELICS.forEach(p=>card(q,p.tag+' · '+p.name,p.text(0)));
     title('最近航程');if(!book.scores.length)text('尚无战报');
@@ -57,7 +57,10 @@ export function controls(c,F,opts,book,limit,count,stock,prize){
     const q=row();
     function option(i,n,d,off=false){card(q,n+(off?' · 未解锁':''),d,()=>{opts[key]=i;render(true);},off,opts[key]===i);}
     if(tab===1)option(-1,'随航抽取','由种子决定地图。');
-    db.forEach(([n,d],i)=>option(i,n,d,tab===3&&i>book.unlocked));
+    db.forEach(([n,d],i)=>{
+      const reef=tab===1&&i===8&&book.ach.length<2;
+      option(i,n,reef?'获得两枚勋章解锁。'+d:d,reef||(tab===3&&i>book.unlocked));
+    });
     if(!tab&&opts.mode!==3){
       title('航程种子 · 留空随机');
       const field=el('input');field.placeholder='输入相同种子可重玩同一组遭遇';field.maxLength=30;field.value=opts.seed;
@@ -103,10 +106,13 @@ export function controls(c,F,opts,book,limit,count,stock,prize){
     const q=row();
     jobs.forEach(([n,d,price],id)=>{
       const p=v.team.find(t=>t.id===id),fee=!p?price:!p.hp?40:45*p.lv;
+      if(!p&&id===7&&v.mode!==3&&!book.ach.length){
+        card(q,n+' · 未解锁','获得首枚勋章解锁。'+d,()=>{},true);return;
+      }
       const full=p&&p.hp&&p.lv>=5;
       const label=!p?'招募':!p.hp?'复活':full?'已满级':'升级';
       card(q,n+(p?' Lv.'+p.lv+' · '+ceil(p.hp)+' 血':'')+' · '+label+(full?'':' '+fee),d,()=>act(()=>{
-        if(!p)v.team.push({id,lv:1,x:4,z:0,hp:110,max:110});
+        if(!p){v.everRecruited=true;v.team.push({id,lv:1,x:4,z:0,hp:110,max:110});}
         else{if(p.hp){p.lv++;p.max+=60;}p.hp=p.max;}
       },fee),full||(!p&&count()>=limit())||fee>G.gold,!!p);
     });
