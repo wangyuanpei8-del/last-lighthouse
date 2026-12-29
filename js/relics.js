@@ -56,4 +56,4 @@ export const EVENTS = [
 // 余烬：每局结束留下来的，永久有效
 export const EMBER = [{ id: 'gold', name: '压箱钱', text: n => `开局金钱多 ${n * 15}`, max: 5 }, { id: 'hp', name: '老墙根', text: n => `塔身上限多 ${n * 8}`, max: 5 }, { id: 'dmg', name: '旧手艺', text: n => `武器伤害多 ${n * 4}%`, max: 5 }, { id: 'ally', name: '老交情', text: n => `伙伴伤害多 ${n * 4}%`, max: 5 }, { id: 'roll', name: '好眼光', text: n => `每局可免费换 ${n} 次改造`, max: 3 }];
 export const emberCost = n => 4 + n * 5;
-const KEY = 'last-lighthouse-1'; export const save = (() => { let d = {}; try { d = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {} return { ember: d.ember || 0, up: d.up || {}, best: d.best || 0, wins: d.wins || 0 }; })(); export const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch {} };
+const KEY = 'last-lighthouse-1'; export const save = (() => { let d = {}; try { d = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {} return { ember: d.ember || 0, up: d.up || {}, best: d.best || 0, wins: d.wins || 0, clears: d.clears || {} }; })(); export const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch {} };
