@@ -1,7 +1,7 @@
 // 烤模型：node build.mjs [名字前缀…]
 import fs from 'node:fs'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 import { MeshoptEncoder as ME, MeshoptSimplifier as MS } from 'meshoptimizer';
-import { clamp } from './sdf.mjs'; import { sculpt } from './sculpt.mjs'; import { solids } from './solids.mjs'; import { ZOMBIES, skinOf, crewSkin } from './zombies.mjs'; import { FOES } from './foes.mjs'; import * as AL from './allies.mjs'; import { ages } from './ages.mjs';
+import { clamp } from './sdf.mjs'; import { sculpt } from './sculpt.mjs'; import { solids } from './solids.mjs'; import { ZOMBIES, skinOf, crewSkin } from './zombies.mjs'; import { FOES } from './foes.mjs'; import * as AL from './allies.mjs'; import { CREW } from './crew.mjs'; import { ages } from './ages.mjs'; import { harbor } from './harbor.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), out = path.join(here, '../assets'), cache = path.join(here, '.cache'); fs.mkdirSync(out, { recursive: true }); fs.mkdirSync(cache, { recursive: true });
 const quant = (g, skin) => { // 每顶点 24 字节：位置16×3、法线8×3、颜色遮蔽8×4、材质8×4、蒙皮8×4
   const n = g.P.length / 3, s = g.P.reduce((a, v) => Math.max(a, Math.abs(v)), 0), I = n < 65536 ? new Uint16Array(g.I) : g.I, V = new Uint8Array(n * 24), D = new DataView(V.buffer);
@@ -10,9 +10,10 @@ const quant = (g, skin) => { // 每顶点 24 字节：位置16×3、法线8×3�
   if (skin) { o.i2 = []; for (const [t, e] of [[2400, .014], [800, .04]]) { const [l] = MS.simplify(new Uint32Array(g.I), g.P, 3, t * 3, e, ['Prune']); o.i2.push(l.length); o.bufs.push(enc(n < 65536 ? new Uint16Array(l) : l)); } } // 远看用的中模和影子用的粗模，只多两份索引
   return o;
 };
-const jobs = {}; for (const k in solids) jobs[k] = () => quant(solids[k]()); for (const k in ages) jobs[k] = () => quant(ages[k]()); const HB = { bb: [[-.8, -.05, -.4], [.8, 2.2, .4]], tol: .0042 };
-for (const S of [ZOMBIES, FOES, AL.PEOPLE]) for (const k in S) jobs[k] = () => quant(sculpt(S[k](), HB), S === AL.PEOPLE ? crewSkin : skinOf); for (const k in AL.DOGS) jobs[k] = () => quant(sculpt(AL.DOGS[k](), { bb: [[-.4, -.05, -1], [.4, 1.2, .9]], tol: .0036 }), AL.dogSkin); for (const k in AL.BIRDS) jobs[k] = () => quant(sculpt(AL.BIRDS[k](), { bb: [[-1.3, -.4, -.7], [1.3, .5, .6]], tol: .0032 }), AL.birdSkin);
+const jobs = {}; for (const k in solids) jobs[k] = () => quant(solids[k]()); for (const k in ages) jobs[k] = () => quant(ages[k]()); for (const k in harbor) jobs[k] = () => quant(harbor[k]()); const HB = { bb: [[-.8, -.05, -.4], [.8, 2.2, .4]], tol: .0042 };
+Object.assign(AL.PEOPLE, CREW); for (const S of [ZOMBIES, FOES, AL.PEOPLE]) for (const k in S) jobs[k] = () => quant(sculpt(S[k](), HB), S === AL.PEOPLE ? crewSkin : skinOf); for (const k in AL.DOGS) jobs[k] = () => quant(sculpt(AL.DOGS[k](), { bb: [[-.4, -.05, -1], [.4, 1.2, .9]], tol: .0036 }), AL.dogSkin); for (const k in AL.BIRDS) jobs[k] = () => quant(sculpt(AL.BIRDS[k](), { bb: [[-1.3, -.4, -.7], [1.3, .5, .6]], tol: .0032 }), AL.birdSkin);
 if (process.env.JOB) { const k = process.env.JOB, t = Date.now(), q = jobs[k](); fs.writeFileSync(path.join(cache, k + '.json'), JSON.stringify({ ...q, bufs: q.bufs.map(b => Buffer.from(b.buffer, b.byteOffset, b.byteLength).toString('base64')) })); console.log(k, q.n, '顶点', q.i / 3, '面', q.i2 ? '粗模 ' + q.i2.map(v => v / 3) : '', Date.now() - t, 'ms'); process.exit(); }
+{ const all = [solids, ages, harbor, ZOMBIES, FOES, AL.PEOPLE, AL.DOGS, AL.BIRDS].flatMap(o => Object.keys(o)), dup = all.filter((k, i) => all.indexOf(k) !== i); if (dup.length) throw new Error('模型重名 ' + dup); }
 const only = process.argv.slice(2), todo = Object.keys(jobs).filter(k => !only.length || only.some(o => k.startsWith(o)) || !fs.existsSync(path.join(cache, k + '.json')));
 await Promise.all([0, 1, 2, 3].map(async () => { while (todo.length) { const k = todo.shift(); await new Promise((r, j) => spawn(process.execPath, [fileURLToPath(import.meta.url)], { env: { ...process.env, JOB: k }, stdio: 'inherit' }).on('exit', c => c ? j(new Error(k)) : r())); } }));
 const head = {}, chunks = []; let off = 0;

@@ -1,121 +1,87 @@
+// 营地设施、远航伙伴、船、桥和海域地标：全是雕好的模型，走和岛上一样的光照。每种模型一批实例，没用到的不画
 import * as T from 'three';
-import { H,reshape } from './world.js';
-import { places, jobs, maxHp } from './atlas.js';
-const {sin,cos}=Math;
+import { H, SEA, reshape } from './world.js';
+import { geos, scaleOf, material } from './assets.js';
+import { HOLD } from './allies.js';
+import { places, maxHp } from './atlas.js';
+const { sin, cos, min, max, hypot, atan2, abs, PI } = Math;
+// 会转头的设施：转轴高度、开火时往后坐多少
+const HEAD = { 0: [1.24, .1], 1: [1.04, .1], 2: [1.8, 0], 5: [1.2, .03], 9: [1.06, .16], 11: [.16, .12] }, S = 1.42;
+const GLOW = { 5: [2.6, .7, .3, .08], 6: [4, .7, .6, .4], 7: [3, .25, .5, .8], 8: [3, .8, .25, .08], 9: [3, .2, .6, .9], 12: [3.2, .7, .5, .25], 13: [4, .8, .5, .2] };
+const LIGHTS = [[2.2, .5, .35, .18], [2.2, .28, .14, .56], [2.2, .14, .35, .35], [2.2, .2, .5, .1], [2.2, .42, .28, .1], [2.2, .42, .28, .07], [2.8, .5, .42, .28], [1.8, .35, .1, .07]];
+const RUINS = [[13.6, 7.9], [-13.6, 7.9], [13.6, -7.9], [-13.6, -7.9]], SWAMP = Array.from({ length: 14 }, (_, i) => { const a = i / 14 * 6.283 + .22, r = 19 + (i % 3) * 1.6; return [sin(a) * r, cos(a) * r]; });
+export const home = i => { const a = .5 + i * 2.15; return { x: 5.7 * sin(a), z: 5.7 * cos(a) }; };
 
-// 共享三批实例。营地工位、守卫、舰体和战损只更新矩阵，不在战斗中反复创建材质。
-export function outpost(scene,world,G) {
-  const make=(geo,n)=>{
-    const m=new T.InstancedMesh(geo,new T.MeshBasicMaterial(),n);
-    m.frustumCulled=false; m.count=0; scene.add(m); return m;
-  };
-  const cubes=make(new T.BoxGeometry(),540), poles=make(new T.CylinderGeometry(.75,1,1,8),280),
-    caps=make(new T.OctahedronGeometry(),200), batches=[cubes,poles,caps];
-  const water=new T.Mesh(new T.RingGeometry(.5,34,72),new T.MeshBasicMaterial({color:0x398ab1,transparent:true,opacity:.49,depthWrite:false,side:T.DoubleSide}));
-  water.rotation.x=-Math.PI/2;water.visible=false;scene.add(water);
-  const o=new T.Object3D(), tint=new T.Color();
-  function put(m,x,y,z,w,h,d,c,a=0,r=0){
-    if(m.count>=m.instanceMatrix.count)return;
-    o.position.set(x,y,z); o.rotation.set(0,a,r); o.scale.set(w,h,d);o.updateMatrix();
-    m.setMatrixAt(m.count,o.matrix);m.setColorAt(m.count++,tint.set(c));
+export function outpost(scene, world, G, horde, fx, lm) {
+  const pool = {}, o = new T.Object3D(); o.rotation.order = 'YXZ';
+  // 用到时才建；材质的着色器和岛上摆设是同一个，不会中途编译
+  const get = k => pool[k] ??= (() => { const src = k === 'n7i' ? 'sniper' : k, item = /^n\di$/.test(k), m = new T.InstancedMesh(geos[src], material({ scale: scaleOf[src], ...(item ? { freq: 2.4, det: .5 } : {}) }), item ? 1 : k === 'deck' ? 120 : 26); m.frustumCulled = false; m.count = 0; m.visible = false; m.receiveShadow = true; m.castShadow = /^(u6|u10|u12|u13|ruinc|watch|gen)$/.test(k); m.userData.st = /^u\d+$|^(rubble|ruinc|watch|mangrove|mast|gunwale|plank)$/.test(k); if (item) m.renderOrder = 2.5; scene.add(m); return m; })();
+  const put = (k, x, y, z, a = 0, s = 1, rx = 0, rz = 0) => { const m = get(k); if (m.count >= m.instanceMatrix.count) return; o.position.set(x, y, z); o.rotation.set(rx, a, rz); o.scale.setScalar(s); o.updateMatrix(); m.setMatrixAt(m.count++, o.matrix); };
+  const men = new Map(), ghosts = new Map(), sea = world.sea.material.uniforms.sea; let last = 0, seen = 0, key = '', stale = false, tide = 0;
+
+  function station(b, i) {
+    const { x, z } = places[i], y = H(x, z), a = atan2(x, z);
+    if (!b) { if (G.mode === 'camp') put('pad', x, y, z, a, S * .95); return; }
+    if (!b.hp) return put('rubble', x, y - .05, z, i * 1.7, S);
+    const h = HEAD[b.id], kick = max(0, 1 - (G.t - (b.fired ?? -9)) * 6), shake = b.hitT > G.t ? .03 * sin(G.t * 60) : 0;
+    put('u' + b.id, x + shake, y - .04, z, a, S);
+    if (h) { b.yaw ??= a; const d = (((b.dir ?? a) - b.yaw + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI; b.yaw += d * .25; const k = kick * h[1] * S; put('u' + b.id + 'h', x + shake - sin(b.yaw) * k, y - .04 + h[0] * S, z - cos(b.yaw) * k, b.yaw, S); }
+    const wide = [3, 10, 13, 14].includes(b.id) ? 3.15 : 1.75;
+    for (let j = 1; j < b.lv; j++) { const s = j === 1 ? 1 : -1; put('trim', x + cos(a) * wide * s, y - .02, z - sin(a) * wide * s, a, .8); } // 每升一级，旁边多一根星杆
+    if (!b.wet && b.hp < maxHp(b) * .4 && Math.random() < .12) fx.puff(x, y + 1.8, z, 1.1, .9);
   }
-  const box=(...a)=>put(cubes,...a), rod=(x,y,z,w,h,c)=>put(poles,x,y,z,w,h,w,c);
-  const iron=0x344555, brass=0xc98644, light=0xffd67c, teal=0x75ebdb;
-  function ship(x,z,y,c) {
-    box(x,y,z,3.6,.6,1.6,iron);box(x,y+.42,z,2.8,.35,1.25,c);
-    box(x-.5,y+1,z,1.1,.8,1,0xabb7b7);rod(x+.6,y+1.3,z,.09,2.7,brass);
-    box(x+.2,y+2.35,z,.85,.55,.12,c);rod(x,y+1.55,z,.2,.28,light);
+  // 真人：和猎人、女巫同一套骨架。不进 horde.guards，挨打由 coast.js 的 squad 算
+  function man(p, map, make, tick) {
+    let g = map.get(p); if (g && !horde.list.includes(g)) g = null;
+    if (!g) { g = horde.guard(p.x, p.z, make(p)); if (!g) return null; map.set(p, g); }
+    const dt = last, dx = p.x - g.x, dz = p.z - g.z, d = hypot(dx, dz);
+    if (d > 9) { g.x = p.x; g.z = p.z; g.mv = 0; } else { const k = min(1, dt * 9); g.x += dx * k; g.z += dz * k; g.wx = dx; g.wz = dz; g.mv += (min(1, d * 1.6) - g.mv) * min(1, dt * 8); g.ph += dt * min(14, d * k / max(dt, .01) / .55); }
+    g.want = p.dir ?? atan2(g.x, g.z); tick?.(g, dt); return g;
   }
-  function battery(b,i,v) {
-    const {x,z}=places[i], y=H(x,z)+.1;
-    if(!b) {
-      if(G.mode==='camp'){rod(x,y,z,1,.15,iron);rod(x,y+.09,z,.76,.06,brass);}
-      return;
-    }
-    const id=b.id,a=b.dir||0,c=b.wet?0x497584:b.hp>maxHp(b)*.4?teal:0xff6d50;
-    rod(x,y,z,1.45,.42,iron);
-    if(!b.hp){for(let j=-1;j<=1;j++)box(x+j*.55,y+.42,z,.5,.62,.7,0x563b31,.5,j*.6);return;}
-    const top=y+.38+b.lv*.12;
-    rod(x,top,z,1,.46,brass);
-    if([3,10,13,14].includes(id)){
-      const angle=Math.atan2(x,z);
-      for(let j=-3;j<=3;j++)box(x+j*.55*Math.cos(angle),top,z-j*.55*Math.sin(angle),.38,id===14?.35:id===3?1.25:2.2,.5,id===14?0x4b95b8:0x77513d,angle);
-      box(x,top+.3,z,4,.18,.6,c,angle);
-    } else if([0,1,2,5,9,11].includes(id)){
-      rod(x,top+.6,z,.69,1.05,iron);
-      box(x,top+1.15,z,1.2,.85,1.25,id===5?0xad4c24:0x506478,a);
-      box(x+Math.sin(a),top+1.25,z+Math.cos(a),id===11?.52:.27,.3,2.1,id===2?light:0x918776,a);
-      if(id===0)box(x,top+1.42,z,2.6,.13,.2,brass,a);
-      rod(x,top+1.64,z,.28,.22,id===9?0x95beff:c);
-    } else {
-      box(x,top+.38,z,1.45,.8,1.45,id===6?0x577758:iron);
-      if(id===6)for(let j=0;j<2;j++)box(x,top+.82,z,j?.32:1,.1,j?1:.32,0xffffff);
-      else if(id===7) for(let j=-1;j<=1;j++)rod(x+j*.46,top+1,z,.2,1.3,c);
-      else put(caps,x,top+1,z,.62,id===4?.28:1,.62,[0,0,0,0,0xff6846,0,0,0,light][id]||brass);
-    }
-    for(let j=0;j<b.lv;j++)box(x+(j-1)*.35,top,z+1,.23,.18,.22,c);
+  const gone = (map, keep) => { for (const [p, g] of map) if (!keep.includes(p)) { map.delete(p); const i = horde.list.indexOf(g); if (i < 0) continue; if (map === men && G.mode === 'play' && p.hp <= 0) { fx.mech = false; horde.ragdoll(g, -sin(g.h) * 2, 1.5, -cos(g.h) * 2); } else horde.drop(i); } };
+  function crew(p) {
+    const g = man(p, men, () => ({ kind: 'n' + p.id, size: p.id === 7 ? 1.58 : 1.5, tint: .3 + p.id * .05, hold: p.id === 7 ? 0 : 1, arm: p.id === 7 ? HOLD[3] : null, mv: 0 }), (g, dt) => {
+      g.castT = max(0, (g.castT || 0) - dt); if (p.act !== g.act) { g.act = p.act; g.castT = .6; g.kick = 1; g.spin = p.id === 5 ? .3 : 0; }
+      if (g.spin > 0) { g.spin -= dt; g.h += dt * 21; }
+    }); if (!g) return;
+    const c = cos(g.h), s = sin(g.h), Z = g.size, x = g.gx ?? 0, z = g.gz ?? .1, y = H(g.x, g.z), at = (x, h, z) => [g.x + (x * c + z * s) * Z, y + h * Z, g.z + (-x * s + z * c) * Z], q = at(x, g.gy ?? 1.36, z);
+    put('n' + p.id + 'i', ...q, g.h, Z, p.id === 5 ? .35 + (g.castT || 0) * 1.6 : 0); p.muz = g.mz ? at(...g.mz) : at(x, (g.gy ?? 1.36) + (p.id === 5 ? .3 : .75), z);
   }
-  function unit(p,id,hp=1){
-    const {x,z}=p,y=Math.max(-.35,H(x,z)),c=jobs[id]?.[3]||teal,lean=hp<.3?.35:0;
-    rod(x,y+.8,z,.52,1.5,c);box(x,y+1.7,z,.74,.7,.7,0xad826a,0,lean);
-    rod(x,y+2.05,z,.59,.4,iron);box(x,y+1.8,z+.37,.62,.14,.1,light);
-    const a=p.dir||0;
-    box(x+.55,y+1.4,z,id===5?.18:.32,id===5?2.3:.4,id===5?.25:1.7,id===5?0xddeefa:brass,a,id===5?-.32:0);
-    if(id===1||id===6){rod(x-.65,y+1.3,z,.08,2.4,brass);put(caps,x-.65,y+2.5,z,.32,.54,.32,c);}
-    if(id===2)box(x,y+2.2,z,1.5,.24,.7,iron);
-    if(id===3||id===4)box(x,y+1,z-.5,.86,.96,.54,c);
+  const afloat = (k, p, s) => put(k, p.x, sea.value + SEA + .06 * sin(G.t * 1.4) - (p.sink || 0), p.z, atan2(p.x, p.z) + PI / 2, s, .04 * sin(G.t * 1.1), .05 * sin(G.t * 1.6));
+
+  function draw(v, r) {
+    const t = G.t; last = min(.1, max(0, t - seen)); seen = t;
+    for (const k in pool) pool[k].count = 0;
+    v.slots.forEach(station);
+    if (v.map === 1) { put('watch', 21.5, H(21.5, 0) - .1, 0, -PI / 2, 1.05); for (let i = 0; i < 4; i++) if (v.bridge > i * 25) put('plank', 10.95 + i * 1.18, .24 - (v.bridge < 40 ? .05 * (i % 2) : 0), 0, 0, 1, 0, v.bridge < 60 ? (i % 2 - .5) * .1 : 0); }
+    if (v.map === 2) for (const i of [-1, 1]) for (let j = 0; j < 6; j++) { const x = i * (12.9 + j * 2.7), ok = i === r.ice; put(ok ? 'floe' : 'floeb', x, ok ? -.14 : -.42 + .05 * sin(t * 1.5 + j), 0, (j % 2) * PI + .03 * j, 1); }
+    if (v.map === 3) for (const [x, z] of RUINS) put('ruinc', x, H(x, z) - .2, z, atan2(x, z) + PI, 1.1);
+    if (v.map === 4) for (const i of [-1, 1]) for (let j = 0; j < 8; j++) { const x = i * (9.4 + 2.15 * j); if (abs(x) > 14 && abs(x) < 18) continue; put(r.lava ? 'crackh' : 'crack', x, H(x, 0) - .05, .5 * sin(j * 1.3), (j % 2) * PI, 1.02); }
+    if (v.map === 5) SWAMP.forEach(([x, z], i) => put('mangrove', x, H(x, z) - .15, z, i * 2.3, .95 + (i % 3) * .14));
+    if (v.map === 7) { for (let i = -5; i < 5; i++) for (let j = -6; j < 6; j++) { const x = i * 4 + 2, z = j * 4 + 2; if (hypot(x, z) > 4) put('deck', x, .3, z); } for (let j = -5; j < 5; j++) for (const s of [-1, 1]) put('gunwale', s * 19.8, .3, j * 4.95 + 2.5, s > 0 ? PI : 0, .99); put('mast', 0, .3, 19, 0, 1.1); put('mast', 0, .3, -19.5, 0, 1); }
+    const live = v.team.filter(p => p.hp > 0); gone(men, live); live.forEach(crew);
+    gone(ghosts, r.souls); for (const p of r.souls) { const g = man(p, ghosts, () => ({ kind: 'z5', size: 1.5, shade: 1, hold: 1, mv: 0 })); if (g) fx.halo(g.x, H(g.x, g.z) + 1.5, g.z, 2.4, .22, .1, .42, .3); }
+    for (let i = 0; i < r.drones; i++) { const a = t * 1.6 + 6.283 * i / r.drones; put('drone', 7 * sin(a), 4 + .15 * sin(t * 2.3 + i), 7 * cos(a), a + PI / 2, 1.1, .16); }
+    if (v.tower) for (const a of [.52, 3.66]) { const x = 3.5 * sin(a), z = 3.5 * cos(a); put('t' + v.tower, x, H(x, z) - .02, z, a, .95); }
+    if (v.trim) for (let i = 0; i < 4; i++) { const a = i * PI / 2 + PI / 4, x = 3.05 * sin(a), z = 3.05 * cos(a); put('trim', x, H(x, z), z, a, 1); }
+    v.tech.forEach((k, i) => { const a = PI / 6 + i * PI * 2 / 3, x = 7 * sin(a), z = 7 * cos(a); put('c' + k, x, H(x, z) - .03, z, a, 1.15); });
+    if (r.squid) { const q = r.squid, k = (t - q.t) / 1.5; if (k > 1) r.squid = null; else put('tentacle', q.x, H(q.x, q.z) - 5 + 5 * sin(min(1, k * 1.3) * PI), q.z, atan2(-q.x, -q.z), .95, .25 * sin(k * 5)); }
+    if (r.boat) afloat('boat', r.boat, 1.3);
+    if (G.mode === 'win') afloat('boat', { x: 7, z: 28 }, 1.5);
+    for (const p of r.markers) { if (p.kind === 'ghost') afloat('ghost', p, 1.25); else if (p.kind) put(p.kind, p.x, max(H(p.x, p.z), SEA) + .05 + (p.hot ? .04 * sin(t * 50) : 0), p.z, p.kind === 'gen' ? t * .6 : atan2(p.x, p.z) + PI, p.kind === 'gen' ? 1.35 : 1.3); }
+    for (const k in pool) { const m = pool[k]; m.visible = m.count > 0; if (m.visible) m.instanceMatrix.needsUpdate = true; }
+    const s = v.map + '|' + v.slots.map(b => b ? b.hp > 0 ? b.id : 'x' : '-').join(); if (s !== key) { key = s; stale = true; }
   }
-  function draw(v,r) {
-    for(const m of batches)m.count=0;
-    const t=G.t;
-    if(v.research)for(let j=0;j<4+v.research;j++){
-      const a=j*Math.PI*2/(4+v.research)+t*.25;
-      put(caps,3*sin(a),7.6+sin(t+j)*.38,3*cos(a),.32,.72,.32,[teal,brass,teal,0xb478ff,0xe58350,0xfff0b2][v.research],a);
-    }
-    water.visible=r.tide>.05;
-    if(water.visible){water.scale.setScalar(1);water.position.y=.42;water.scale.z=1;
-      const pos=water.geometry.attributes.position;
-      for(let i=0;i<73;i++){const a=2*Math.PI*i/72,rad=20-r.tide*13;pos.setXYZ(i,Math.cos(a)*rad,Math.sin(a)*rad,0);}
-      pos.needsUpdate=true;
-    }
-    if(v.map===1){
-      box(20,.6,0,4,1.2,4,iron);rod(20,2,0,1,2.4,brass);rod(20,3.4,0,.55,.7,v.bridge?teal:0xff5544);
-      if(v.bridge)for(let i=0;i<15;i++)box(10+i*.48,.59,0,.43,.26,3,0x946644);
-    }
-    if(v.map===2)for(let i=-1;i<=1;i+=2)for(let j=0;j<7;j++)
-      box(i*(10+j*2.7),.58,0,2.54,.2,i===r.ice?5:1.4,i===r.ice?0x8dc6dc:0x355575,.04*j);
-    if(v.map===3)for(const i of [-1,1])for(const j of [-1,1]){
-      box(11*i,1.1,11*j,4,2.5,3,iron);rod(12*i,2.5,11*j,.64,5,0x837965);
-    }
-    if(v.map===4)for(const i of [-1,1]) for(let j=0;j<9;j++)box(i*(8+2*j),.65,Math.sin(j),2,.24,1.6,r.lava?0xe34f17:0x673526);
-    if(v.map===5)for(let i=0;i<18;i++)rod(Math.sin(i)*19,.5,Math.cos(i)*19,.7,2+Math.cos(i),0x3d6b5c);
-    if(v.map===7)for(const i of [-1,1]){box(i*13.8,.78,0,.48,1.2,49,iron);for(let j=-4;j<=4;j++)box(i*12,.5,j*5,1,.25,2,brass);}
-    v.slots.forEach((b,i)=>battery(b,i,v));
-    for(const p of v.team) if(p.hp>0)unit(p,p.id,p.hp/p.max);
-    for(const p of r.souls)unit(p,-1);
-    for(let i=0;i<r.drones;i++){const a=t*1.6+6.28*i/r.drones,x=7*Math.sin(a),z=7*Math.cos(a);
-      box(x,4,z,1.2,.46,1,iron,a);rod(x,4.3,z,.38,.28,teal);box(x,4.55,z,2.4,.08,.16,brass,t*12);}
-    const tone=[brass,0xcc6550,0xab84ff,light,0x88e799,0xc58de5,0x72e3ff,teal][v.tower];
-    for(let i=0;i<6;i++){const a=i*Math.PI/3;
-      const x=Math.sin(a)*2.15,z=Math.cos(a)*2.15;
-      if(v.trim)put(caps,x,3.4,z,.18,.36,.18,0xffe498,t);
-      if(v.tower||G.path)put(caps,x,4.2,z,.33,.76,.33,G.path==='storm'?0x87caff:G.path==='guild'?teal:tone);
-      if(i<v.tech.length){const k=v.tech[i];rod(x,5.45,z,.48,2,iron);put(caps,x,6.6,z,.49,.74,.49,[brass,light,teal,0xe46353,teal,0xffcc00,0x7b9bff,0x87d953,0xd698ff][k]);}
-      if(G.hp/G.maxHp<.55)for(let j=0;j<4;j++)box(x,.9+j*.46,z,.2,.68,.26,0x281f21,a,(j%2-.5)*.8);
-    }
-    if(G.hp<G.maxHp*.75){
-      for(let j=0;j<12*(1-G.hp/G.maxHp);j++){
-        const a=j*2.4;rod(2.33*sin(a),1+j*.35,2.33*cos(a),.21,.24,0x1c1716);
-      }
-    }
-    if(r.boat)ship(r.boat.x,r.boat.z,.4,0xffa642);
-    if(G.mode==='win')ship(6,-24,.25,teal);
-    for(const p of r.markers){
-      if(p.ship)ship(p.x,p.z,.45,0x8c62b9);
-      const h=Math.max(.6,H(p.x,p.z)+.45);
-      rod(p.x,h+1,p.z,.18,2,p.c||light);put(caps,p.x,h+2.35,p.z,.7,1,.7,p.c||light,t);
-    }
-    for(const m of batches){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;}
+  // 每一步都要重新登记的光，和海面高度
+  function glow(v, r, dt) {
+    tide += ((r?.tide || 0) - tide) * min(1, dt * 1.2); sea.value = tide;
+    if (G.mode === 'title' || !v || !r) return;
+    v.slots.forEach((b, i) => { if (!b?.hp || b.wet) return; const g = GLOW[b.id], p = places[i]; if (b.id === 2) lm.add(p.x, p.z, 9, 1, 1, .6); if (g) lm.add(p.x, p.z, ...g); });
+    for (const p of v.team) if (p.hp > 0) lm.add(p.x, p.z, ...LIGHTS[p.id]);
+    if (v.map === 4 && r.lava) for (const i of [-1, 1]) for (const x of [10, 14, 19, 23]) lm.add(i * x, 0, 4.4, 1.7, .5, .1);
+    if (v.map === 1) lm.add(21.5, 0, 5, .9, .6, .3); if (v.map === 5) for (const [x, z] of SWAMP) lm.add(x, z, 2.2, .2, .36, .1);
+    for (const p of r.markers) if (p.kind === 'ghost') fx.halo(p.x, 2.4, p.z, 8, .3, .12, .6, .5); else if (p.kind) lm.add(p.x, p.z, 4, .8, .7, .5);
+    if (r.boat) fx.halo(r.boat.x, 2.2, r.boat.z, 5, .6, .36, .1, .6);
   }
-  return {draw,reset(map){reshape(world,map);water.visible=false;for(const m of batches)m.count=0;}};
+  return { draw, glow, stale: () => { const s = stale; stale = false; return s; }, reset(map) { gone(men, []); gone(ghosts, []); reshape(world, map, map === 3 ? RUINS.map(([x, z]) => [x, z, 2.2]) : map === 5 ? SWAMP.map(([x, z]) => [x, z, .6]) : map === 7 ? [[0, 19, .5], [0, -19.5, .5]] : [], places.map(p => [p.x, p.z, .9])); tide = 0; key = ''; for (const k in pool) { pool[k].count = 0; pool[k].visible = false; } } };
 }

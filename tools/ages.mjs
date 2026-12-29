@@ -193,3 +193,6 @@ Object.assign(ages, Object.fromEntries(Object.entries({
   post: k => { for (let i = 0; i < 6; i++) k.add(new THREE.IcosahedronGeometry(R(.09, .15), 1), STONE(), pol(i * 1.05, .19, .05), [R(0, 3), R(0, 3), 0]); k.add(rod([0, 0, 0], [0, 2.2, 0], .032, 8), LOG()).add(ball(.06, 10), BRASS, [0, 2.24, 0]).add(sheet((u, v) => [u * .82, 2.12 - v * .5 * (1 - u * .55) - u * .12, .06 * sin(u * 7)], 12, 6), m(0xe8dcc0, 0, .8)).add(rod([0, 2.14, 0], [.1, 2.14, 0], .014, 6), ROPE); },
 }).map(([k, f]) => [k, B(f, { far: .5, tol: .004 })])));
 for (const k in hand) ages[k] = B(hand[k], { far: .15, tol: .002 });
+// 给 harbor.mjs 用的材质和小工具
+export { jit, log, stake, sheet, pol, skull, cluster, R };
+export const mats = { IRON, DARKI, STEEL, BRASS, GOLD, RUST, WARM, GUN, OLIVE, ROPE, BONE, BONE2, HULL, HULL2, CARB, CY, RED, LOG, WOOD, CUT, OLDW, STONE, HIDE, VIO, GLOWG };

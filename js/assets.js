@@ -10,7 +10,7 @@ export async function loadAssets(on = () => {}) {
   for (const k in head) {
     const { s, n, i, w, o, l } = head[k], v = new Uint8Array(n * 24), ix = new Uint8Array(i * w); MeshoptDecoder.decodeVertexBuffer(v, n, 24, new Uint8Array(bin, o, l[0])); MeshoptDecoder.decodeIndexBuffer(ix, i, w, new Uint8Array(bin, o + l[0] + (4 - l[0] % 4) % 4, l[1]));
     const g = new THREE.BufferGeometry(), at = (q, sz, off, norm = true) => new THREE.InterleavedBufferAttribute(q, sz, off, norm), a = new THREE.InterleavedBuffer(new Int16Array(v.buffer), 12), b = new THREE.InterleavedBuffer(new Int8Array(v.buffer), 24), c = new THREE.InterleavedBuffer(v, 24);
-    g.setAttribute('position', at(a, 3, 0)); g.setAttribute('normal', at(b, 3, 8)); g.setAttribute('aCol', at(c, 4, 12)); g.setAttribute('aMat', at(c, 4, 16)); if (/^[zhwdf]\d/.test(k)) g.setAttribute('aSkin', at(c, 3, 20, false));
+    g.setAttribute('position', at(a, 3, 0)); g.setAttribute('normal', at(b, 3, 8)); g.setAttribute('aCol', at(c, 4, 12)); g.setAttribute('aMat', at(c, 4, 16)); if (/^([zhwdf]\d|n\d$)/.test(k)) g.setAttribute('aSkin', at(c, 3, 20, false));
     g.setIndex(new THREE.BufferAttribute(w === 2 ? new Uint16Array(ix.buffer) : new Uint32Array(ix.buffer), 1)); if (head[k].i2) { const p4 = v => (v + 3) & ~3; let q = o + p4(l[0]) + p4(l[1]); g.userData.lod = head[k].i2.map((c, j) => { const lx = new Uint8Array(c * w); MeshoptDecoder.decodeIndexBuffer(lx, c, w, new Uint8Array(bin, q, l[j + 2])); q += p4(l[j + 2]); return new THREE.BufferAttribute(w === 2 ? new Uint16Array(lx.buffer) : new Uint32Array(lx.buffer), 1); }); } geos[k] = g; scaleOf[k] = s;
   }
 }

@@ -102,6 +102,9 @@ give(2,'flare');
 G.hold = 1; B0.wantA = 0; B0.wantD = 14;
 const target = enemy('walk');
 frames(120);
+// 猎犬可能已经把它扑倒拖走，扶回光里再量
+if (crew.g[1]) crew.g[1].cd = 1e9;
+Object.assign(target, { x: 0, z: 14, fall: 0, up: 0, push: 0 }); frames(30);
 target.hp = 50000;
 assert.ok(useSkill(2)); frames(1);
 const before = target.hp;

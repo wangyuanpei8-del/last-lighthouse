@@ -1,7 +1,7 @@
 import { maps,modes,towers,tech,trials,legends,classes,eras,risks,places,maxHp,medals,rewards,endings,randomFor,fresh,loadBook,target } from './atlas.js';
 import { sample } from './watch.js';
 import { RELICS } from './relics.js';
-import { outpost } from './outpost.js';
+import { outpost,home } from './outpost.js';
 import { front } from './coast.js';
 import { stories } from './stories.js';
 import { controls } from './harbor.js';
@@ -9,7 +9,7 @@ const {min,max,floor,round}=Math;
 const once=(list,id)=>{if(!list.includes(id))list.push(id);};
 export function campaign(c) {
   const {G,crew,scene,world,ask,banner,tip,setMax,$,V}=c;
-  const F=front(c),view=outpost(scene,world,G),book=loadBook();
+  const F=front(c),view=outpost(scene,world,G,c.horde,c.fx,c.lm),book=loadBook();
   const options={map:0,mode:0,rank:0,tower:0,seed:''};
   const rng=k=>randomFor(G.v.seed+'/'+G.wave+'/'+k);
   function seeded(k,fn){
@@ -22,7 +22,7 @@ export function campaign(c) {
     if(F.has(6))return 0;
     if(v.mode===5)return 1;
     if(G.expedition)return 2;
-    return v.tower===4?4:v.limit;
+    return v.tower===4?v.limit+1:v.limit;
   }
   function reset(loading){
     if(!loading)G.v=fresh({...options,lockReef:book.ach.length<2});
@@ -108,9 +108,9 @@ export function campaign(c) {
     G.plan.sort((a,b)=>a[0]-b[0]);G.left=G.plan.length;
     if(v.cells)v.energy=100;
     if(v.flame){G.flare=8;v.flame=false;}
-    if(v.rescue||(!rush()&&[4,8,11,14].includes(w))){r.boat={x:0,z:-13,progress:0};v.rescue=false;tip('幸存者求救！按住橙色小船 1.5 秒，18 秒后沉没');}
+    if(v.rescue||(!rush()&&[4,8,11,14].includes(w))){r.boat={a:rand()*6.28,progress:0};v.rescue=false;tip('海上有人求救！按住照那艘小船一秒半，18 秒后就沉了');}
     for(const [i,p] of v.team.entries()){
-      p.x=5*Math.cos(i*2);p.z=5*Math.sin(i*2);p.off=false;
+      Object.assign(p,home(i));p.off=false;
       if(!p.hp&&v.rank!==3)p.hp=p.max*.5;
       else if(p.hp)p.hp=min(p.max,p.hp+p.max*.45);
       if(p.id===7&&p.hp){if(G.gold>=18)G.gold-=18;else p.off=true;}
@@ -125,11 +125,11 @@ export function campaign(c) {
     if(v.grid)v.energy=min(100,v.energy+35);
     if(v.isolate)v.isolate--;
     for(const b of v.slots)if(b?.hp){
-      if(b.id===12&&!b.wet)G.gold+=18*b.lv;
       if(v.smith)b.hp=min(maxHp(b),b.hp+15);
       b.wet=false;
     }
-    G.gold+=(F.tech(1)?45:0)+12*v.recruits+(rush()?180+G.wave*100:0);
+    G.gold+=v.slots.filter(b=>b?.hp&&b.id===12).map(b=>12*b.lv).sort((a,b)=>b-a).slice(0,2).reduce((a,n)=>a+n,0);
+    G.gold+=(F.tech(1)?45:0)+12*min(3,v.recruits)+(rush()?180+G.wave*100:0);
     if(v.rank===6)v.resist=G.ds.reduce((best,s,i)=>s[0]>G.ds[best][0]?i:best,0);
     F.r.tide=v.map===8?min(1,G.wave*.07):0;
     F.r.markers=[];F.r.souls=[];F.r.radar=[];F.r.drones=0;
@@ -176,9 +176,9 @@ export function campaign(c) {
     if(!G.v||G.mode==='title')return;
     ui.update();
     if((F.r.draw=(F.r.draw||0)-dt)<=0||G.mode==='camp'&&ui.dirty){
-      F.r.draw=1/30;view.draw(G.v,F.r);ui.dirty=false;
+      F.r.draw=0;view.draw(G.v,F.r);ui.dirty=false;if(view.stale())c.bake();
     }
   }
-  return {F,ui,book,options,reset,limit,count,paint,incident,upgrade,seeded,rng,forecast,launch,dawn,record,boss,rush,isFinal,
+  return {glow:dt=>view.glow(G.v,F.r,dt),marks:()=>[...F.r?.boat?[F.r.boat]:[],...F.r?.markers||[]].filter(p=>p.x!=null),F,ui,book,options,reset,limit,count,paint,incident,upgrade,seeded,rng,forecast,launch,dawn,record,boss,rush,isFinal,
     end:()=>target(G.v),black:()=>F.r&&(F.r.dark||F.has(1)||G.v.rank===4&&G.v.fuel<=0)&&!G.hold&&!G.boss?.overload};
 }

@@ -1,9 +1,8 @@
 // Node 24 · 复用真实游戏初始化与原回归用例。此文件不需要第三方测试框架。
-import './test-watch.mjs';
 import assert from 'node:assert/strict';
+await import('./test-watch.mjs'); // 它登记了 three 的查找方式，下面几个模块要等它跑完再载入
 import { fresh, modes, maps, towers, trials, works, tech, legends, jobs, target, places, maxHp } from '../js/atlas.js';
-import { H } from '../js/world.js';
-import { stories } from '../js/stories.js';
+const { H } = await import('../js/world.js'), { stories } = await import('../js/stories.js');
 const { voyage, G, crew, horde, step, choose, start, keep, resume, nextWave, runSave, damage, buy, has, nightEnd }=globalThis.__g;
 const {ui,F,options}=voyage;
 function optionsFor(mode=0,map=0,tower=0,rank=0){
@@ -45,7 +44,7 @@ function daily(){camp();nextWave();return JSON.stringify([G.v.seed,G.v.map,G.for
 assert.equal(daily(),daily());
 optionsFor(6);camp();assert.equal(has('auto'),false);assert.ok(G.tl>=1);
 optionsFor(5);camp();assert.equal(voyage.limit(),1);
-optionsFor(0,0,4);camp();assert.equal(voyage.limit(),4);
+optionsFor(0,0,4);camp();assert.equal(voyage.limit(),5);optionsFor(0,0,0);camp();assert.equal(voyage.limit(),4);
 optionsFor(0,1,0,3);camp();
 if(!crew.lv[0])crew.hire(0);
 crew.g[0]=null;crew.down[0]=9;keep();resume();pick();battle();wait(90);
@@ -94,13 +93,14 @@ console.log('通过：种子、航海图、难度、营地读档、断桥、潮�
 const {controls}=await import('../js/harbor.js');
 const nodes=new Map();
 function node(tag,cls='',content=''){
-  return {tag,cls,textContent:content,style:{},children:[],append(...x){this.children.push(...x);},
+  return {tag,cls,textContent:content,style:{},children:[],classList:{add(){},remove(){},toggle(){}},append(...x){this.children.push(...x);},
+    prepend(...x){this.children.unshift(...x);},
     replaceChildren(...x){this.children=x;},showModal(){},close(){}};
 }
 function $(name){if(!nodes.has(name))nodes.set(name,node(name));return nodes.get(name);}
 function click(label,where='pages'){
-  const all=p=>[p,...p.children.flatMap(all)];
-  const button=all($(where)).find(p=>p.tag==='button'&&(p.textContent||p.children[0]?.textContent||'').startsWith(label));
+  const all=p=>[p,...(p.children||[]).flatMap(all)];
+  const button=all($(where)).find(p=>p.tag==='button'&&(p.textContent||p.children.find(c=>c.textContent)?.textContent||'').startsWith(label));
   assert.ok(button&&!button.disabled,label);button.onclick();
 }
 optionsFor();camp();G.gold=600;

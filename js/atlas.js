@@ -18,7 +18,7 @@ export const modes = [
 ];
 export const towers = [
  ['经典灯塔','均衡起步。'],['军事灯塔','主炮 +35%，击杀收入 −25%。'],['奥术灯塔','改造伤害 +35%，绝招冷却 −15%。'],
- ['黄金灯塔','击杀收入 +45%，初始生命 −30。'],['兽王灯塔','普通队伍可带四人。'],
+ ['黄金灯塔','击杀收入 +45%，初始生命 −30。'],['兽王灯塔','普通队伍可以带五个伙伴。'],
  ['幽灵灯塔','每十二次击杀召来一名亡魂。'],['深海灯塔','潮水降低，触手每六秒扫岸。'],
  ['机械灯塔','初始有电网，电力充足时射速 +30%，持续消耗电力。']
 ];
@@ -43,7 +43,7 @@ export const works = [
  ['铁丝网',30,'阻滞穿过网的敌人，使其流血'],['地雷',20,'触发后爆炸，修理可重装'],['喷火器',65,'近程扇区持续焚烧'],
  ['医疗站',55,'治疗附近伤员'],['发电机',45,'每秒补充 4 点电力'],['诱饵装置',35,'吸引 7 米内的敌人'],
  ['电磁炮',85,'麻痹目标并击穿能量盾'],['木栅栏',20,'阻挡敌人，耐久翻倍'],['迫击炮',90,'远程轰炸密集队伍'],
- ['仓库',45,'每夜结算增加 18 金'],['城门',55,'重型路障，击退攻击者'],['护城沟',45,'减速并削弱冲锋']
+ ['仓库',45,'每夜多收 12 金，最多算两座'],['城门',55,'重型路障，击退攻击者'],['护城沟',45,'减速并削弱冲锋']
 ];
 export const tech = [
  ['重火力要塞','主炮追射穿甲弹，光束收窄 20%。'],['蒸汽工厂','每夜获得 45 金和一台机器人，主炮伤害 −15%。'],
@@ -85,7 +85,7 @@ export function fresh(opts={},date=new Date()) {
   const slots=Array(12).fill(null);
   if(map===6) for(const i of [6,11]) slots[i]={id:11,lv:2,hp:0};
   return {mode:opts.mode||0, seed, map, tower:daily?0:opts.tower||0, rank:daily?0:opts.rank||0,
-    limit:opts.legacy?4:3, slots, team:[], legends:[], tech:[], energy:100, fuel:100, power:0, wood:3,
+    limit:4, slots, team:[], legends:[], tech:[], energy:100, fuel:100, power:0, wood:3,
     bridge:100, rescued:0, missed:0, clues:0, stories:[], bossLog:[], spent:0, taken:0, earned:0,
     items:[0,0,0,0,0,0], dead:[], auto:false, research:0, extra:0, recruits:0, runs:0, relicRoll:0};
 }
@@ -94,5 +94,6 @@ export function loadBook() {
   try {return {...empty,...JSON.parse(localStorage.getItem('lighthouse-journal-2')||'{}')};}catch{return empty;}
 }
 export const maxHp=b=>(b.id===10||b.id===13?180:95)*b.lv;
+export const crewCap=3, crewCost=v=>45+v.recruits*30; // 工人最多三个，一个比一个贵
 export const target=v=>v.mode===1?30:v.mode===2?Infinity:v.mode===4?5:15;
 export const cost=(b)=>Math.ceil(works[b.id][1]*.4*(1-b.hp/maxHp(b)))+3;

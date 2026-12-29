@@ -1,5 +1,6 @@
-import { maps,modes,towers,tech,trials,legends,classes,eras,risks,places,maxHp,medals,rewards,endings,randomFor,works,jobs,links,cost } from './atlas.js';
+import { maps,modes,towers,tech,trials,legends,classes,eras,risks,places,maxHp,medals,rewards,endings,randomFor,works,jobs,links,cost,crewCap,crewCost } from './atlas.js';
 import { sample } from './watch.js';
+import { home } from './outpost.js';
 import { AGES,hpScale } from './ages.js';
 import { RELICS } from './relics.js';
 const labels=['维修包','冰冻弹','舰炮支援','燃烧弹','电磁脉冲','紧急召回'];
@@ -26,9 +27,11 @@ export function controls(c,F,opts,book,limit,count,stock,prize){
   const text=s=>add(el('p','',s));
   const title=s=>add(el('h3','',s));
   const row=()=>{const q=el('div','portgrid');add(q);return q;};
-  function card(row,name,desc,fn,off=false,active=false){
+  // 实物小图：0 到 14 是设施，15 起是伙伴
+  const shot=i=>{const e=el('i','shot');e.style.backgroundPosition=i%6*20+'% '+floor(i/6)*100/3+'%';return e;};
+  function card(row,name,desc,fn,off=false,active=false,pic=-1){
     const b=fn?button('',fn,off,active):el('div','infocard');
-    b.append(el('strong','',name),el('small','',desc));row.append(b);
+    b.append(el('strong','',name),el('small','',desc));if(pic>=0){b.classList.add('pic');b.prepend(shot(pic));}row.append(b);
   }
   function act(fn,price=0){
     if(!open||G.gold<price)return;
@@ -74,10 +77,11 @@ export function controls(c,F,opts,book,limit,count,stock,prize){
     diagram.append(el('b','','灯塔'));
     places.forEach(({x,z},i)=>{
       const b=v.slots[i],label=(i+1)+' '+(F.wet(i)?'水淹':b?b.hp?works[b.id][0]:'废墟':'空地');
-      const btn=button(label,()=>{
+      const btn=button(b?.hp?'':label,()=>{
         if(moving>=0&&i!==moving&&!b&&!F.wet(i))return act(()=>{v.slots[i]=v.slots[moving];v.slots[moving]=null;moving=-1;slot=i;});
         slot=i;render(true);
       },false,i===slot);
+      if(b?.hp)btn.append(shot(b.id),label);
       btn.style.left=50+x*2.56+'%';btn.style.top=50+z*2.45+'%';diagram.append(btn);
     });
     if(moving>=0){add(button('取消移动',()=>{moving=-1;render(true);}));return text('点一个空地完成迁移。');}
@@ -96,7 +100,7 @@ export function controls(c,F,opts,book,limit,count,stock,prize){
         const timber=id===10&&v.wood>0,fee=timber?0:price;
         card(q,n+' · '+(timber?'1 木':fee+' 金'),d,()=>act(()=>{
           if(timber)v.wood--;const b=v.slots[slot]={id,lv:1,hp:0};b.hp=maxHp(b);
-        },fee),G.gold<fee);
+        },fee),G.gold<fee,false,id);
       });
     }
   }
@@ -107,14 +111,14 @@ export function controls(c,F,opts,book,limit,count,stock,prize){
     jobs.forEach(([n,d,price],id)=>{
       const p=v.team.find(t=>t.id===id),fee=!p?price:!p.hp?40:45*p.lv;
       if(!p&&id===7&&v.mode!==3&&!book.ach.length){
-        card(q,n+' · 未解锁','获得首枚勋章解锁。'+d,()=>{},true);return;
+        card(q,n+' · 未解锁','获得首枚勋章解锁。'+d,()=>{},true,false,15+id);return;
       }
       const full=p&&p.hp&&p.lv>=5;
       const label=!p?'招募':!p.hp?'复活':full?'已满级':'升级';
       card(q,n+(p?' Lv.'+p.lv+' · '+ceil(p.hp)+' 血':'')+' · '+label+(full?'':' '+fee),d,()=>act(()=>{
-        if(!p){v.everRecruited=true;v.team.push({id,lv:1,x:4,z:0,hp:110,max:110});}
+        if(!p){v.everRecruited=true;v.team.push({id,lv:1,...home(v.team.length),hp:110,max:110});}
         else{if(p.hp){p.lv++;p.max+=60;}p.hp=p.max;}
-      },fee),full||(!p&&count()>=limit())||fee>G.gold,!!p);
+      },fee),full||(!p&&count()>=limit())||fee>G.gold,!!p,15+id);
     });
     const present=i=>i<4?crew.lv[i]:v.team.some(p=>p.id===i-4);
     for(const [a,b,n,d] of links)text((present(a)&&present(b)?'◆ ':'◇ ')+classes[a]+'＋'+classes[b]+' · '+n+' · '+d);
@@ -132,8 +136,8 @@ export function controls(c,F,opts,book,limit,count,stock,prize){
     for(const i of pool)card(b,legends[i][0]+' · 160 金',legends[i][1],()=>act(()=>prize(i),160),G.gold<160);
     add(button('换一批 · 15 金',()=>act(()=>v.shuffle=(v.shuffle||0)+1,15),G.gold<15));
     title('营地勤务');
-    add(button('安置工人 · 45 金',()=>act(()=>v.recruits++,45),G.gold<45),button('探查海底 · 25 金',()=>act(()=>{v.clues++;v.sent=G.wave+1;v.isolate=Math.max(1,v.isolate||0);},25),!count()||v.sent===G.wave+1||G.gold<25));
-    text('工人每夜带回 12 金。探查获得一份线索，下夜原班伙伴伤害降低 25%。三份线索引来隐藏首领。');
+    add(button(v.recruits>=crewCap?'工人已满':'安置工人 · '+crewCost(v)+' 金',()=>act(()=>v.recruits++,crewCost(v)),v.recruits>=crewCap||G.gold<crewCost(v)),button('探查海底 · 25 金',()=>act(()=>{v.clues++;v.sent=G.wave+1;v.isolate=Math.max(1,v.isolate||0);},25),!count()||v.sent===G.wave+1||G.gold<25));
+    text('工人 '+v.recruits+' / '+crewCap+'，每人每夜带回 12 金。探查获得一份线索，下夜原班伙伴伤害降低 25%。三份线索引来隐藏首领。');
     if(v.map===1)add(button('抢修断桥 · 35 金',()=>act(()=>v.bridge=100,35),v.bridge>=100||G.gold<35));
     title('装备工坊');
     const next=RELICS.filter(t=>G.rel[t.id]&&G.rel[t.id]<t.max);
@@ -202,7 +206,7 @@ export function controls(c,F,opts,book,limit,count,stock,prize){
     if(!show)return;
     $('fold').hidden=day;
     const r=F.r;
-    const s=day?'建造 · 招募 · 补给':r.boat?'照救援船 '+ceil(18-G.wt)+'s':r.final?'终潮 · 护盾停充':r.tide>.32?'涨潮 · 外圈停机':r.dark?'主灯已关':v.rank===4?'燃料 '+ceil(v.fuel):'战术指令';
+    const s=day?'建造 · 招募 · 补给':r.boat?'救援船 '+max(0,ceil(18-G.wt))+' 秒':r.final?'终潮 · 护盾停充':r.tide>.3&&v.slots.some((b,i)=>b?.hp&&F.wet(i))?'涨潮 · '+v.slots.filter((b,i)=>b?.hp&&F.wet(i)).length+' 处停机':r.dark?'主灯已关':v.rank===4?'燃料 '+ceil(v.fuel):'战术指令';
     if(s!==stamp){$('orders').textContent=s;stamp=s;}
   }};
   return ui;
