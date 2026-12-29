@@ -9,7 +9,7 @@ const blank = new Proxy(() => {}, { get: () => blank, apply: () => blank });
 const ids = new Map(), storage = new Map();
 function element(id) {
   if (!ids.has(id)) ids.set(id, new Proxy({ style: { setProperty() {} } },
-    { get: (target, key) => key in target ? target[key] : blank }));
+    { get: (target, key) => key in target ? target[key] : key === 'getBoundingClientRect' ? () => ({ height: 0, top: 0 }) : blank }));
   return ids.get(id);
 }
 Object.assign(globalThis, {
@@ -168,4 +168,33 @@ for (const S of SKILLS) for (const auto of [0,1]) {
   assert.ok(!Number.isNaN(G.hp) && pack.every(z => !Number.isNaN(z.x+z.hp)),S.id);
 }
 autoOn.fill(0);
-console.log('通过：抽选、升级、远征名额、旧档六专长、伙伴归队、暂停、强光、时停、终夜打断与超时、十二个绝招的手动和自动');
+// 特训：每张卡都写清前后变化，选了真的变，存档读回来还在
+camp(); for (let i = 0; i < 4; i++) if (!crew.lv[i]) { crew.lv[i] = 1; crew.muster(); }
+for (const i of [0,1,2,3]) for (const [arr,f] of [['pw','dmg'],['hd','hp']]) {
+  if (i === 2 && f === 'hp') continue;
+  const before = crew.stat(i)[f]; __g.train(i);
+  const at = G.ask.cards.findIndex(c => f === 'dmg' ? /每次出手伤害/.test(c.text) : /^生命/.test(c.text));
+  assert.ok(at >= 0 && G.ask.cards[at].text.includes('→')); choose(at);
+  assert.ok(crew.stat(i)[f] > before*1.15,i+f); assert.equal(crew[arr][i],1);
+}
+__g.keep(); crew.pw.fill(0); resume(); while (G.ask) choose(0);
+assert.deepEqual([...crew.pw],[1,1,1,1]);
+
+// 五种特殊丧尸：不克制就难打，克制了就好打
+const W_ = __g.war;
+{ play(); const hit = (tag,prep) => { const z = enemy('walk'); z.x = 6; z.z = 6; W_.make(z,tag); z.hp = z.max = 1000; prep?.(z); return W_.shield(z,50,{}); };
+  assert.ok(hit('shade',z => { z.lit = 0; z.exp = 0; }) < 50*.5,'影子');
+  assert.ok(hit('iron') < 50*.5,'铁壳'); assert.equal(hit('iron',z => W_.exposed(z)),50);
+  assert.equal(hit('shade',z => W_.exposed(z)),50); }
+
+// 突发事件：按住照才会解决，不管就会过期
+for (const [k,hold] of [['rift',1],['jam',1],['supply',1],['jam',0]]) {
+  play(); G.wave = 5; G.wt = 1; G.ev = []; G.evN = 0; G.evq = [[0,k]]; G.left = 99; G.plan = [[999,0,'walk','']]; G.maxHp = G.hp = 1e6; frames(2);
+  assert.equal(G.ev[0]?.k,k); if (k === 'jam') { frames(90); assert.ok(W_.jammed()); }
+  const e = G.ev[0]; for (let i = 0; i < 1700 && G.ev.includes(e); i++) { if (hold) { G.hold = 1; B0.wantA = Math.atan2(e.x,e.z); B0.wantD = Math.hypot(e.x,e.z); } frames(1); }
+  G.hold = 0; assert.ok(!G.ev.includes(e),k); assert.equal(G.evN,hold,k+hold);
+}
+// 伤害统计：打出去的都记在对应的人头上
+{ play(); crew.lv[0] = 1; crew.down[0] = 0; if (!crew.g[0]) crew.muster(); G.ds = W_.blank(); const z = enemy('walk'); z.hp = z.max = 500; __g.damage(z,30,[0,0,1],{ally:crew.g[0]}); __g.damage(z,20,[0,0,1],{ally:crew.g[0],sk:1}); __g.damage(z,10,[0,0,1],{src:'gun'});
+  assert.ok(G.ds[2][0] > 0 && G.ds[6][0] > 0 && G.ds[0][0] > 0); }
+console.log('通过：抽选、升级、远征名额、旧档六专长、伙伴归队、暂停、强光、时停、终夜打断与超时、十二个绝招的手动和自动、特训、特殊丧尸、突发事件、伤害统计');

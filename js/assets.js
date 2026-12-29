@@ -82,7 +82,7 @@ export function material({ skin = false, scale = 1, det = 1, freq = 1.6, sway = 
     #ifdef CREW
       base*=vec3(1.75,1.4,1.2)*(.8+gD.b*.4);
     #elif defined(SKIN)
-      base*=mix(vec3(1.),vec3(.72+vI.x*.5,.8+fract(vI.x*7.3)*.35,.78+fract(vI.x*3.7)*.4),1.-step(.2,vM.b));base*=.95+gD.b*.75;rgh*=.62+gD.a*.55;
+      base*=mix(vec3(1.),vec3(.72+vI.x*.5,.8+fract(vI.x*7.3)*.35,.78+fract(vI.x*3.7)*.4),1.-step(.2,vM.b));base*=.95+gD.b*.75;rgh*=.62+gD.a*.55;if(vI.y<-1.5)base*=.1;
     #else
       float th=vM.a,wear=smoothstep(1.-th*.62,1.-th*.62+.07,gD.a*.55+gM.a*.4+gD.b*.28+(1.-vC.a)*.12)*step(.01,th);
       vec3 rust=mix(vec3(.085,.032,.014),vec3(.2,.085,.036),gD.b)*(.55+gD.a*.7),bare=mix(vec3(.2,.13,.095),vec3(.34,.25,.19),gD.b);
@@ -108,7 +108,7 @@ export function material({ skin = false, scale = 1, det = 1, freq = 1.6, sway = 
       if(stu.w>0.){vec3 K=vec3(-.545,.52,.657),h=normalize(V+K);float kd=max(0.,dot(N,K)*.86+.14),q=max(0.,dot(N,h)),dq=q*q*(a2-1.)+1.;col+=vec3(3.5,3.05,2.55)*stu.w*(dif*kd*mix(1.,ao,.75)+f0*min(3.,a2/(dq*dq))*.22*kd);float e=1.-nv;col+=stu.rgb*stu.w*e*e*3.2*max(0.,dot(N,vec3(.86,.25,-.1))+.12)*(.35+base);}
       // 发光与轮廓
     #ifdef SKIN
-      col+=base*vM.b*mix(9.,2.6,satu(base))*vI.z+(vI.y<0.?vec3(.05,.42,.9)*-vI.y*.34:vec3(1.,.4,.18)*vI.y*.1);float rm=1.-nv;rm*=rm*rm;
+      col+=base*vM.b*mix(9.,2.6,satu(base))*vI.z+(vI.y<-1.5?vec3(.3,.12,.62)*(.12+1.1*(1.-nv)*(1.-nv)):vI.y<0.?vec3(.05,.42,.9)*-vI.y*.34:vec3(1.,.4,.18)*vI.y*.1);float rm=1.-nv;rm*=rm*rm;
       #ifdef CREW
       col+=vec3(.16,.13,.09)*rm*ao;
       #else
