@@ -95,8 +95,8 @@ export function makeWar(c) {
   function forecast() { const n = $('fore'); n.hidden = G.mode !== 'camp'; if (n.hidden || !G.fore) return; n.replaceChildren(el('strong', '', `第 ${G.wave + 1} 夜来敌`), ...G.fore.map((f, i) => { const d = el('div'), T = f.k && SPEC[f.k]; d.style.setProperty('--c', T ? T.c : '#ffb39a'); d.append(el('i', '', i + 1), el('b', '', `${dirOf(f.a)}边${T ? '，带着' + T.name : '，普通丧尸'}`)); if (T) d.append(el('small', '', `${T.text}。${T.how}`)); return d; }), ...((G.wave + 1) % 3 ? [] : [el('small', 'bs', '首领跟着最后一波上岸')])); }
 
   /* 伤害统计：0 塔上武器，1 机关和改造，2 到 5 伙伴平时出手，6 到 9 伙伴的绝招。每格是 [今晚, 整局, 打倒] */
-  const blank = () => Array.from({ length: 10 }, () => [0, 0, 0]);
-  const srcOf = o => o.src === 'gun' ? 0 : o.ally && o.ally.cls >= 0 ? 2 + o.ally.cls + (o.sk ? 4 : 0) : 1;
+  const blank = () => Array.from({ length: 20 }, () => [0, 0, 0]);
+  const srcOf = o => o.channel != null ? o.channel : o.src === 'gun' ? 0 : o.ally && o.ally.cls >= 0 ? 2 + o.ally.cls + (o.sk ? 4 : 0) : 1;
   function count(o, n, kill) { const s = (G.ds ??= blank())[srcOf(o)]; s[0] += n; s[1] += n; if (kill) s[2]++; }
   return { dress, make, shield, exposed, think, died, schedule, tick, jammed, setPost, markers, grab, forecast, count, blank, D };
 }
