@@ -85,7 +85,7 @@ export function fresh(opts={},date=new Date()) {
   return {mode:opts.mode||0, seed, map, tower:daily?0:opts.tower||0, rank:daily?0:opts.rank||0,
     limit:opts.legacy?4:3, slots, team:[], legends:[], tech:[], energy:100, fuel:100, power:0, wood:3,
     bridge:100, rescued:0, missed:0, clues:0, stories:[], bossLog:[], spent:0, taken:0, earned:0,
-    items:[0,0,0,0], dead:[], auto:false, research:0, extra:0, recruits:0, runs:0, relicRoll:0};
+    items:[0,0,0,0,0,0], dead:[], auto:false, research:0, extra:0, recruits:0, runs:0, relicRoll:0};
 }
 export function loadBook() {
   const empty={scores:[],best:{},seen:[],ach:[],end:[],won:[],unlocked:1};
