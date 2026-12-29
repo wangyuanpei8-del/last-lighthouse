@@ -27,13 +27,19 @@ assert.equal(target(fresh({mode:4})),5);
 assert.equal(target(fresh({mode:1})),30);
 assert.equal(target(fresh({mode:2})),Infinity);
 for(let i=0;i<5;i++){ui.show(true,i);ui.close();}
+assert.equal(fresh({map:8,lockReef:true}).map,0);
+for(let i=0;i<100;i++)assert.notEqual(fresh({map:-1,lockReef:true,seed:String(i)}).map,8);
+const medalsBefore=voyage.book.ach;
+voyage.book.ach=[0,1];
 for(let i=0;i<maps.length;i++){
   optionsFor(i%modes.length,i,i%towers.length,i%trials.length);camp();
+  if(G.v.mode!==3)assert.equal(G.v.map,i);
   assert.ok(Number.isFinite(H(13,8)));
   for(let j=0;j<5;j++){ui.show(false,j);ui.close();}
   nextWave();ui.show(false,3);const t=G.wt;step(1/60);assert.equal(G.wt,t);ui.close();
   wait(60);voyage.paint(.1);assert.ok(Number.isFinite(G.hp));
 }
+voyage.book.ach=medalsBefore;
 optionsFor(3);
 function daily(){camp();nextWave();return JSON.stringify([G.v.seed,G.v.map,G.fore,G.plan,G.evq]);}
 assert.equal(daily(),daily());
@@ -62,6 +68,8 @@ for(let i=0;i<works.length;i++){
   const p=places[0];unit(p.x,p.z+.5);wait(10);voyage.paint(.1);
   assert.ok(Number.isFinite(b.hp));if(i===4)assert.equal(b.hp,0);
 }
+assert.ok(G.v.equipment['自动弩炮']>0);
+assert.ok(G.v.equipment['地雷']>0);
 G.v.tech=tech.map((_,i)=>i);G.v.legends=legends.map((_,i)=>i);
 for(let i=0;i<5;i++)unit(5+i*2,5,i,'boss');
 wait(80);voyage.paint(.1);
@@ -109,3 +117,20 @@ click('补给','ports');for(const label of ['维修包','冰冻弹','舰炮支�
 resume();pick();assert.equal(G.v.team[0].id,0);assert.deepEqual(G.v.items,[1,1,1,1,1,1]);
 battle();overlay.reset();overlay.show(false,3);click('电磁脉冲');assert.equal(G.v.items[4],0);assert.ok(!G.chart);
 console.log('通过：工位买卖、维修、移动、远航伙伴招募升级、补给与指令按钮');
+
+optionsFor();camp();G.gold=500;overlay.reset();
+voyage.book.ach=[];
+overlay.show(false,1);
+assert.throws(()=>click('雇佣兵'),assert.AssertionError);overlay.close();
+voyage.book.ach=[3];
+overlay.show(false,1);click('雇佣兵');overlay.close();
+assert.ok(G.v.team.some(p=>p.id===7));assert.ok(G.v.everRecruited);
+overlay.show(true,1);assert.throws(()=>click('深海孤礁'),assert.AssertionError);overlay.close();
+voyage.book.ach=[3,5];overlay.show(true,1);click('深海孤礁');overlay.close();
+camp();assert.equal(G.v.map,8);
+battle();const dummy=unit(5,0);
+damage(dummy,15,null,{src:'gun',soft:true});
+assert.ok(G.v.equipment['长矛弩']>0);
+nightEnd();for(let i=0;G.mode!=='camp'&&i<300;i++){pick();step(1/60);}assert.equal(G.mode,'camp');const total=G.v.equipment['长矛弩'];keep();resume();pick();
+assert.equal(G.v.equipment['长矛弩'],total);
+console.log('通过：勋章奖励、海域与伙伴解锁、武器和设施伤害归属及存读档');
